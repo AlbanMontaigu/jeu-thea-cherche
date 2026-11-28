@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="thea-build" content="20261128-2357-83d2b8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ffd54f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,6 +28,7 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #logo{font-size:11vmin;animation:bob 2.2s ease-in-out infinite}
 /* en-tête du menu : 🌈 / plein écran / 🔄 rangés à gauche du logo (TheaKit.dock), rien ne flotte sur les cartes */
 #mhead{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+#mhead .tk-build{justify-self:end;align-self:start}
 #mtools{--tk-size:9vmin;display:flex;gap:2vmin;justify-self:start}
 #cards{display:grid;grid-template-columns:repeat(6,auto);gap:2.4vmin}
 .card{position:relative;overflow:hidden;width:23vmin;height:15vmin;border:.7vmin solid #fff;border-radius:3vmin;background:#ddd;box-shadow:0 1vmin 0 rgba(0,0,0,.15);cursor:pointer;transition:transform .15s;font-family:inherit}
@@ -239,7 +241,7 @@ function full(){
 /* ---------- Menu ---------- */
 function menu(){
   clearHints(); done = true;
-  if(window.TheaKit) TheaKit.dock($('#mtools'));
+  if(window.TheaKit){ TheaKit.dock($('#mtools')); TheaKit.buildIn($('#mhead')); } // numéro de build dans la case libre de l'en-tête
   $('#game').classList.add('hidden'); $('#menu').classList.remove('hidden');
   const c = $('#cards'); c.innerHTML = '';
   // 🎲 : un tableau au hasard, dans une variante au hasard
@@ -284,7 +286,7 @@ function play(i){
   const v = variant(SCENES[i]);
   const s = S = setup(SCENES[i], v);
   $('#menu').classList.add('hidden'); $('#game').classList.remove('hidden');
-  if(window.TheaKit) TheaKit.dock($('#tools'));
+  if(window.TheaKit){ TheaKit.dock($('#tools')); TheaKit.buildIn(null); } // en bas à droite = dans la barre, hors du tableau
   nextBtn.classList.add('hidden');
   const a = art(i, v);
   $('#bgimg').src = a.src;

@@ -45,6 +45,14 @@ const MEASURE = (mode) => {
     // dans le menu, les boutons défilent avec les cartes : sortir de l'écran en défilant est normal
     if (mode !== 'menu' && (r.left < 0 || r.top < 0 || r.right > W || r.bottom > H)) issues.push('hors écran : ' + name(b));
   }
+  // numéro de build du kit : présent, et jamais sur une carte, le tableau ou la barre de jeu
+  const tag = document.querySelector('.tk-build');
+  if (!tag || !vis(tag)) issues.push('numéro de build absent');
+  else {
+    const others = mode === 'menu' ? [...document.querySelectorAll('.card, #logo, .tk-btn')]
+      : [document.querySelector('#scene'), ...document.querySelectorAll('#tools > *, .slot, #next')];
+    for (const o of others) if (o && vis(o) && hit(R(tag), R(o))) issues.push('numéro de build sur ' + name(o));
+  }
   if (mode === 'menu') {
     const cards = [...document.querySelectorAll('.card, #logo')];
     for (const b of kit) for (const c of cards) if (hit(R(b), R(c))) issues.push(name(b) + ' touche la carte ' + name(c));
@@ -90,8 +98,8 @@ const MEASURE = (mode) => {
     await page.goto(base);
     await page.waitForFunction(() => window.TheaKit && document.querySelector('.tk-home'));
     await page.waitForTimeout(400);  // 1re signature du kit
-    // 🔄 : le serveur « change » → visibilitychange → le kit voit la différence
-    await page.route('**/scenes.js?tk=*', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* nouvelle version */' }));
+    // 🔄 : le serveur annonce un autre numéro de build → visibilitychange → le kit voit la différence
+    await page.route(u => /[?&]tk=/.test(u.search), r => r.fulfill({ status: 200, contentType: 'text/html', body: '<meta name="thea-build" content="20990101-0000-autre">' }));
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     try { await page.waitForSelector('.tk-upd', { timeout: 3000 }); } catch (e) { report(label, '🔄', ['le bouton 🔄 n\'apparaît pas']); }
     report(label, 'menu', await page.evaluate(MEASURE, 'menu'));
