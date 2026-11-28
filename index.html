@@ -25,6 +25,9 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #menu{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:radial-gradient(circle at 50% 20%,#fff3c4,#ffc95c)}
 #menuin{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;padding:4vmin 2vmin}
 #logo{font-size:11vmin;animation:bob 2.2s ease-in-out infinite}
+/* en-tête du menu : 🌈 / plein écran / 🔄 rangés à gauche du logo (TheaKit.dock), rien ne flotte sur les cartes */
+#mhead{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+#mtools{--tk-size:9vmin;display:flex;gap:2vmin;justify-self:start}
 #cards{display:grid;grid-template-columns:repeat(6,auto);gap:2.4vmin}
 .card{position:relative;overflow:hidden;width:23vmin;height:15vmin;border:.7vmin solid #fff;border-radius:3vmin;background:#ddd;box-shadow:0 1vmin 0 rgba(0,0,0,.15);cursor:pointer;transition:transform .15s;font-family:inherit}
 .card:active{transform:scale(.93)}
@@ -60,15 +63,19 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 #bar{height:19vh;min-height:86px;background:#fffdf5;border-top:1vmin solid #ffd54f;display:flex;align-items:center;justify-content:space-between;padding:0 2vw;gap:1.5vw;z-index:4}
 #targets{display:flex;gap:1.8vw;justify-content:center;align-items:center;flex:1}
-.slot{position:relative;width:min(13vh,12.5vw);height:min(13vh,12.5vw);border-radius:50%;background:#fff6d1;display:flex;align-items:center;justify-content:center;font-size:min(8vh,7.5vw);border:.6vh dashed #f0b400;transition:background .3s}
+.slot{position:relative;flex:none;width:min(13vh,12.5vw);height:min(13vh,12.5vw);border-radius:50%;background:#fff6d1;display:flex;align-items:center;justify-content:center;font-size:min(8vh,7.5vw);border:.6vh dashed #f0b400;transition:background .3s}
 .slot .e{transition:opacity .4s,filter .4s}
 .slot.current{animation:pulse 1.2s ease-in-out infinite;border-style:solid;box-shadow:0 0 0 1vh rgba(255,213,79,.35)}
 .slot.done{background:#d6f7d2;border:.6vh solid #43a047;animation:none;box-shadow:none}
 .slot.done .e{opacity:.4;filter:grayscale(.6)}
 .slot.done::after{content:"✅";position:absolute;right:-1.2vh;bottom:-1vh;font-size:min(5.5vh,5.5vw);animation:pop .45s ease-out}
 .btn{border:none;background:none;line-height:1;cursor:pointer;font-family:inherit;min-width:11vh}
-#home{font-size:6vh;opacity:.55}
-#next{font-size:12vh;animation:pulse .9s ease-in-out infinite;filter:drop-shadow(0 .8vh 0 rgba(0,0,0,.15))}
+/* boîte à outils à gauche de la barre, 2×2 : 🏠 ⛶ / 🌈 🔄 — les boutons du kit y sont rangés
+   (TheaKit.dock) au lieu de flotter sur le tableau, où ils pouvaient cacher un objet */
+#tools{--tk-size:7.4vh;flex:none;display:grid;grid-template-columns:repeat(2,var(--tk-size));grid-auto-rows:var(--tk-size);gap:1.2vh;align-content:center}
+#tools .tk-fs{order:1}#tools .tk-home{order:2}#tools .tk-upd{order:3}
+#home{min-width:0;width:var(--tk-size);height:var(--tk-size);font-size:calc(var(--tk-size) * .75);opacity:.55}
+#next{flex:none;font-size:12vh;animation:pulse .9s ease-in-out infinite;filter:drop-shadow(0 .8vh 0 rgba(0,0,0,.15))}
 #next.hidden{display:block!important;visibility:hidden}
 
 #confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
@@ -80,6 +87,13 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
   .card .ic{font-size:10vmin}
   .card .st{font-size:3.6vmin}
   #bar{height:14vh}
+  /* en portrait la largeur manque : 6 cases + outils + ▶️ doivent tenir (contrôle : layout-check.js) */
+  #tools{--tk-size:min(5.4vh,6.5vw);gap:min(.9vh,1.2vw)}
+  #targets{gap:1.6vw}
+  .slot{width:8.5vw;height:8.5vw;font-size:5.2vw;border-width:.5vw}
+  .slot.done{border-width:.5vw}
+  .slot.done::after{font-size:4vw;right:-.8vw;bottom:-.6vw}
+  #next{font-size:min(8vh,11vw);min-width:0}
 }
 
 @keyframes bob{50%{transform:translateY(-2.5vmin) rotate(-8deg)}}
@@ -99,7 +113,7 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 <body>
 
 <div id="menu" class="screen"><div id="menuin">
-  <div id="logo">🔎</div>
+  <div id="mhead"><div id="mtools"></div><div id="logo">🔎</div><div></div></div>
   <div id="cards"></div>
 </div></div>
 
@@ -112,7 +126,7 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div id="halo"></div>
   </div>
   <div id="bar">
-    <button id="home" class="btn" aria-label="Menu">🏠</button>
+    <div id="tools"><button id="home" class="btn" aria-label="Menu">🏠</button></div>
     <div id="targets"></div>
     <button id="next" class="btn hidden" aria-label="Suivant">▶️</button>
   </div>
@@ -121,7 +135,7 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 <div id="fly"></div>
 <div id="confetti"></div>
 
-<script src="thea-kit.js" data-home-pos="top-left" data-update-pos="top-right" data-fs-after="#home"></script>
+<script src="thea-kit.js"></script>
 <script src="decor.js"></script>
 <script src="decor2.js"></script>
 <script src="scenes.js"></script>
@@ -225,6 +239,7 @@ function full(){
 /* ---------- Menu ---------- */
 function menu(){
   clearHints(); done = true;
+  if(window.TheaKit) TheaKit.dock($('#mtools'));
   $('#game').classList.add('hidden'); $('#menu').classList.remove('hidden');
   const c = $('#cards'); c.innerHTML = '';
   // 🎲 : un tableau au hasard, dans une variante au hasard
@@ -269,6 +284,7 @@ function play(i){
   const v = variant(SCENES[i]);
   const s = S = setup(SCENES[i], v);
   $('#menu').classList.add('hidden'); $('#game').classList.remove('hidden');
+  if(window.TheaKit) TheaKit.dock($('#tools'));
   nextBtn.classList.add('hidden');
   const a = art(i, v);
   $('#bgimg').src = a.src;

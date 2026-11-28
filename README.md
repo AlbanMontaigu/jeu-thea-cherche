@@ -11,6 +11,8 @@ Aucun texte, aucune voix : tout passe par l'image, l'animation et de petits sons
 - **paliers** : toutes les 2 étoiles d'un tableau, +3 objets, un peu plus petits, plus souvent cachés ; +1 objet à trouver au palier 2 ; mode surprise « trouve tous les … » (1 fois sur 5 dès le palier 1) ; 👑 sur la carte à 6 étoiles
 - carte 🎲 en tête du menu : tableau au hasard
 - tests forcés : `index.html#s=N&f=1&p=snow&t=2&r=5&a=1` (miroir, ambiance, palier, tirage, mode série) ; contrôle hors navigateur : `node check.js`
+- **aucun bouton sur le tableau** (29/11/2026) : 🌈, plein écran et 🔄 du kit sont rangés (`TheaKit.dock`) dans la boîte à outils 2×2 à gauche de la barre (🏠 ⛶ / 🌈 🔄) pendant la partie, et dans l'en-tête du menu à côté de 🔎 — avant, ils flottaient en haut du tableau et pouvaient cacher un objet
+- contrôle de mise en page : `NODE_PATH=/tmp/cuisine-test/node_modules node layout-check.js [--shots DIR]` (playwright-core + Chrome) — 7 tailles d'écran × 36 tableaux × (palier max, mode série) + menu + 🔄 forcé + 🌈 armé : aucun bouton du kit flottant ni sur le tableau, barre sans chevauchement ni débordement, cases rondes, rien d'écrasé (525 écrans, 0 défaut au 29/11). Vérifié par mutation : sans le rangement, ou avec des cases trop larges en portrait, il passe au rouge
 - indice : halo large après 10 s, resserré après 20 s ; mauvaise touche = l'objet gigote, jamais d'échec
 - étoiles par scène dans `localStorage`
 
