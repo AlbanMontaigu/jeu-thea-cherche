@@ -6,7 +6,9 @@
    (nuages, bulles, flocons…) pour ne pas redessiner le décor à chaque image.
    ===================================================================== */
 
-function rng(seed){ return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+/* SEED_OFS : variante du tirage (herbes, nuages, fleurs, étoiles…) — 0 = décor d'origine. */
+let SEED_OFS = 0;
+function rng(seed){ if(SEED_OFS) seed = (seed + SEED_OFS * 1013) % 2147483646 + 1; return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
 
 let DEFS = [], GID = 0;
 const lg = (stops, x2 = 0, y2 = 1) => {

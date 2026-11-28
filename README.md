@@ -5,8 +5,12 @@ https://cherche.montaigu.org (derrière Cloudflare Access, comme les autres hôt
 Idée de Cécile (28/11/2026) : un cherche-et-trouve à la portée de Théa (3 ans), inspiré de son « Search it ».
 Aucun texte, aucune voix : tout passe par l'image, l'animation et de petits sons synthétisés.
 
-- 8 scènes en emoji (ferme, jardin, mer, verger « trouve toutes les pommes », goûter, forêt, chambre avec Nala 🐈, espace), du plus facile au plus dur
+- 36 tableaux (3 niveaux) en décors SVG + emoji ; 12 ajoutés le 28/11 au soir : potager, mare, pique-nique, Noël, ferme sous la neige, forêt d'automne, désert, anniversaire, gare, dinosaures, cirque, boulangerie (`decor2.js`)
 - positions et objets tirés au hasard à chaque partie
+- **variantes** (`variant()`/`setup()` dans `index.html`) : à partir de la 2e partie d'un tableau, décor en miroir (1 fois sur 2), ambiance tirée dans `pals` (jour, coucher de soleil, automne, neige, nuit), herbes/fleurs/nuages redistribués (`SEED_OFS`), cachettes décalées
+- **paliers** : toutes les 2 étoiles d'un tableau, +3 objets, un peu plus petits, plus souvent cachés ; +1 objet à trouver au palier 2 ; mode surprise « trouve tous les … » (1 fois sur 5 dès le palier 1) ; 👑 sur la carte à 6 étoiles
+- carte 🎲 en tête du menu : tableau au hasard
+- tests forcés : `index.html#s=N&f=1&p=snow&t=2&r=5&a=1` (miroir, ambiance, palier, tirage, mode série) ; contrôle hors navigateur : `node check.js`
 - indice : halo large après 10 s, resserré après 20 s ; mauvaise touche = l'objet gigote, jamais d'échec
 - étoiles par scène dans `localStorage`
 
@@ -15,7 +19,7 @@ Aucun texte, aucune voix : tout passe par l'image, l'animation et de petits sons
 - `scenes.js` : les 24 tableaux (zones, objets, cachettes) et la difficulté par niveau (`LEVELS`)
 - `decor.js` : les décors SVG (`DECOR`) et le premier plan des cachettes (`FRONT`)
 - `index.html` : le moteur du jeu (placement, indices, envol vers la liste, sons)
-- Tester localement : ouvrir `index.html#s=N` (N = numéro du tableau, 0 à 23)
+- Tester localement : ouvrir `index.html#s=N` (N = numéro du tableau, 0 à 35)
 - Publier : `python3 deploy.py` — les fichiers partent en tar.gz dans le Dockerfile, car Coolify passe le Dockerfile dans un seul argument shell (limite 128 Ko)
 
 ## Infra (posée une fois le 28/11/2026)

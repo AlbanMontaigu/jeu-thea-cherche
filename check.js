@@ -1,0 +1,43 @@
+// Contrôle hors navigateur : node check.js
+// Charge decor.js + decor2.js + scenes.js, construit chaque décor (et chaque ambiance
+// de variante), vérifie zones / pools / cachettes. Dernière ligne : VERDICT.
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const dir = __dirname;
+const ctx = {console};
+vm.createContext(ctx);
+const src = ['decor.js', 'decor2.js', 'scenes.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+vm.runInContext(src + '\nthis.SCENES=SCENES;this.front=front;this.LEVELS=LEVELS;this.PAL=PAL;this.FRONT=FRONT;this.setSeed=v=>{SEED_OFS=v;};', ctx);
+let bad = 0;
+const keys = new Set();
+ctx.SCENES.forEach((s, i) => {
+  try {
+    const issues = [];
+    if (keys.has(s.key)) issues.push('clé en double'); keys.add(s.key);
+    const d = s.decor(s.pal);
+    const f = s.hides ? ctx.front(s.hides, s.pal) : '';
+    const L = Object.assign({}, ctx.LEVELS[s.lvl], s);
+    const zonesUsed = new Set(s.pool.map(p => p[1]));
+    if (s.allZone) zonesUsed.add(s.allZone);
+    (s.hides || []).forEach(h => { zonesUsed.add(h[3]); if (!ctx.FRONT[h[2]]) issues.push('cachette inconnue ' + h[2]); });
+    const missing = [...zonesUsed].filter(z => !s.zones[z]);
+    for (const [k, z] of Object.entries(s.zones)) for (const r of z.r) if (r.length !== 4 || r.some(n => n < 0 || n > 100 || isNaN(n)) || r[0] >= r[1] || r[2] > r[3]) issues.push('zone ' + k + ' invalide ' + JSON.stringify(r));
+    const uniq = new Set(s.pool.map(p => p[0])).size;
+    const need = s.all ? 1 : Math.min(6, L.n + 1);
+    if (missing.length) issues.push('zones manquantes: ' + missing);
+    if (uniq !== s.pool.length) issues.push('emoji en double dans pool');
+    if (s.pool.length < need + 3) issues.push('pool trop petit');
+    if (/undefined|NaN/.test(d.bg + d.anim + f)) issues.push('undefined/NaN dans le SVG');
+    // variantes : chaque ambiance + un autre tirage
+    for (const p of (s.pals || [])) {
+      if (!ctx.PAL[p]) { issues.push('ambiance inconnue ' + p); continue; }
+      ctx.setSeed(7); const dv = s.decor(ctx.PAL[p]); ctx.setSeed(0);
+      if (/undefined|NaN/.test(dv.bg + dv.anim)) issues.push('variante ' + p + ' : undefined/NaN');
+    }
+    ctx.setSeed(3); const d3 = s.decor(s.pal); ctx.setSeed(0);
+    if (/undefined|NaN/.test(d3.bg + d3.anim)) issues.push('tirage 3 : undefined/NaN');
+    console.log(`${String(i).padStart(2)} ${s.key.padEnd(15)} lvl${s.lvl} bg=${(d.bg.length/1024).toFixed(0)}k pool=${s.pool.length} ambiances=${(s.pals || []).length} ${issues.length ? '⚠️ ' + issues.join(' | ') : 'OK'}`);
+    if (issues.length) bad++;
+  } catch (e) { bad++; console.log(i, s.key, 'ERREUR', e.message); }
+});
+console.log(`${ctx.SCENES.length} tableaux`);
+console.log(bad ? `VERDICT: FAIL (${bad})` : 'VERDICT: OK');

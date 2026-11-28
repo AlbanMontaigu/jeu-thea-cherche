@@ -40,6 +40,9 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #game{display:flex;flex-direction:column}
 #scene{position:relative;flex:1;overflow:hidden;background:#9ad9ff}
 #bgimg{object-fit:fill}
+.flip{transform:scaleX(-1)}
+.card.dice{background:radial-gradient(circle at 40% 35%,#fff59d,#ffb300)}
+.card .crown{position:absolute;top:.4vmin;left:.8vmin;font-size:3vmin}
 #grain{z-index:1;opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .item{position:absolute;translate:-50% -50%;line-height:1;padding:1vmin;cursor:pointer;z-index:2;filter:drop-shadow(0 .6vmin .4vmin rgba(0,0,0,.35))}
 .item.wig{animation:wig .55s ease-in-out}
@@ -120,11 +123,12 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 <script src="thea-kit.js" data-home-pos="top-left" data-update-pos="top-center"></script>
 <script src="decor.js"></script>
+<script src="decor2.js"></script>
 <script src="scenes.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const scene = $('#scene'), halo = $('#halo'), targetsEl = $('#targets'), nextBtn = $('#next');
-let cur = 0, slots = [], items = [], hintT = [], done = false;
+let cur = 0, slots = [], items = [], hintT = [], done = false, S = null;
 const KEY = 'cherche-stars-v2';
 let stars = {};
 try { stars = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
@@ -132,14 +136,64 @@ try { stars = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
 /* Le décor fixe devient une image (rendu une seule fois, léger pour la tablette) ;
    seuls les éléments animés restent en SVG vivant. */
 const ART = {};
-function art(i){
-  if(!ART[i]){
-    const d = SCENES[i].decor();
-    ART[i] = {src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.bg), anim: d.anim};
+function art(i, v = {}){
+  const k = i + '|' + (v.pal || '') + '|' + (v.seed || 0);
+  if(!ART[k]){
+    const s = SCENES[i];
+    SEED_OFS = v.seed || 0;
+    const d = s.decor(v.pal ? PAL[v.pal] : s.pal);
+    SEED_OFS = 0;
+    ART[k] = {src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.bg), anim: d.anim};
   }
-  return ART[i];
+  return ART[k];
 }
 const cfg = s => Object.assign({}, LEVELS[s.lvl], s);
+
+/* ---------- Variantes : chaque partie d'un même tableau est différente ----------
+   - miroir : le décor est retourné gauche/droite (zones et cachettes suivent)
+   - ambiance : jour / coucher de soleil / automne / neige / nuit selon le tableau
+   - tirage : herbes, fleurs, nuages, étoiles redistribués
+   - cachettes déplacées de quelques pourcents
+   - palier (toutes les 2 étoiles) : plus d'objets, un peu plus petits, plus cachés
+   - mode surprise « trouve tous les … » à partir du palier 1
+   La toute première partie d'un tableau reste la version d'origine. */
+function variant(s){
+  const st = stars[s.key] || 0, h = location.hash, q = k => (h.match(new RegExp('[#&]' + k + '=([\\w-]+)')) || [])[1];
+  const v = st === 0 ? {flip:false, pal:null, seed:0} :
+    {flip: Math.random() < .5, pal: s.pals ? s.pals[Math.random()*s.pals.length|0] : null, seed: 1 + (Math.random()*40|0)};
+  v.tier = Math.min(3, Math.floor(st / 2));
+  v.all = v.tier >= 1 && !s.all && Math.random() < .2;
+  // forçage pour les tests : #s=3&f=1&p=snow&t=2&r=5&a=1
+  if(q('f')) v.flip = q('f') === '1';
+  if(q('p')) v.pal = q('p');
+  if(q('t')) v.tier = +q('t');
+  if(q('r')) v.seed = +q('r');
+  if(q('a')) v.all = q('a') === '1';
+  return v;
+}
+function setup(s, v){
+  const c = cfg(s), F = x => v.flip ? 100 - x : x;
+  c.zones = {};
+  for(const [k, z] of Object.entries(s.zones)){
+    const fr = r => v.flip ? [100 - r[1], 100 - r[0], r[2], r[3]] : r;
+    c.zones[k] = {r: z.r.map(fr), avoid: z.avoid && z.avoid.map(fr)};
+  }
+  c.hides = (s.hides || []).map(h => [Math.min(94, Math.max(6, F(h[0]) + (v.seed ? Math.random()*8 - 4 : 0))), h[1], h[2], h[3]]);
+  c.pal = v.pal ? PAL[v.pal] : s.pal;
+  c.d = s.d || (LEVELS[s.lvl].d + v.tier * 3);
+  c.size = (s.size || LEVELS[s.lvl].size) * (1 - v.tier * .05);
+  c.hideTarget = Math.min(.85, (s.hideTarget || LEVELS[s.lvl].hideTarget) + v.tier * .1);
+  if(!s.all) c.n = Math.min(6, (s.n || LEVELS[s.lvl].n) + (v.tier >= 2 ? 1 : 0));
+  if(v.all){
+    // la zone la plus grande accueille la série à retrouver
+    const area = z => c.zones[z].r.reduce((a, r) => a + (r[1]-r[0])*(r[3]-r[2]), 0);
+    const zs = [...new Set(s.pool.map(e => e[1]))].sort((a, b) => area(b) - area(a));
+    const cand = s.pool.filter(e => e[1] === zs[0]);
+    const pick = cand[Math.random()*cand.length|0];
+    Object.assign(c, {all: pick[0], allZone: pick[1], count: Math.min(6, 3 + v.tier)});
+  }
+  return c;
+}
 
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
 
@@ -173,12 +227,18 @@ function menu(){
   clearHints(); done = true;
   $('#game').classList.add('hidden'); $('#menu').classList.remove('hidden');
   const c = $('#cards'); c.innerHTML = '';
+  // 🎲 : un tableau au hasard, dans une variante au hasard
+  const dice = document.createElement('button'); dice.className = 'card dice';
+  dice.innerHTML = '<span class="ic">🎲</span>';
+  dice.onclick = () => { audio(); full(); play(Math.random()*SCENES.length|0); };
+  c.appendChild(dice);
   SCENES.forEach((s,i) => {
     const b = document.createElement('button'); b.className = 'card';
-    const n = Math.min(stars[s.key]||0, 3);
+    const all = stars[s.key]||0, n = Math.min(all, 3);
     const st = '⭐'.repeat(n) + '<span class="off">' + '⭐'.repeat(3-n) + '</span>';
     const lvl = [1,2,3].map(k => `<i class="${k<=s.lvl?'':'o'}"></i>`).join('');
-    b.innerHTML = `<img alt=""><span class="ic">${s.icon}</span><span class="lvl">${lvl}</span><span class="st">${st}</span>`;
+    const crown = all >= 6 ? '<span class="crown">👑</span>' : '';
+    b.innerHTML = `<img alt=""><span class="ic">${s.icon}</span><span class="lvl">${lvl}</span>${crown}<span class="st">${st}</span>`;
     b.onclick = () => { audio(); full(); play(i); };
     c.appendChild(b);
     // miniatures en différé pour ne pas bloquer l'ouverture
@@ -206,13 +266,15 @@ function place(zone, W, H, placed, minPx){
 /* ---------- Partie ---------- */
 function play(i){
   cur = i; done = false;
-  const s = cfg(SCENES[i]);
+  const v = variant(SCENES[i]);
+  const s = S = setup(SCENES[i], v);
   $('#menu').classList.add('hidden'); $('#game').classList.remove('hidden');
   nextBtn.classList.add('hidden');
-  const a = art(i);
+  const a = art(i, v);
   $('#bgimg').src = a.src;
   $('#animwrap').innerHTML = a.anim;
-  $('#frontwrap').innerHTML = s.hides ? front(s.hides, s.pal) : '';
+  $('#bgimg').classList.toggle('flip', v.flip); $('#animwrap').classList.toggle('flip', v.flip);
+  $('#frontwrap').innerHTML = s.hides.length ? front(s.hides, s.pal) : '';
   scene.querySelectorAll('.item').forEach(e => e.remove());
   targetsEl.innerHTML = ''; clearHints();
 
@@ -267,7 +329,7 @@ scene.addEventListener('pointerdown', ev => {
   audio();
   const el = ev.target.closest('.item');
   if(!el || done) return;
-  const it = el._it, s = SCENES[cur];
+  const it = el._it, s = S;
   if(it.t && !it.found){
     it.found = true;
     const sl = s.all ? slots.find(x => !x.reserved) : slots[it.k];
@@ -311,7 +373,7 @@ function armHints(){
 }
 function hint(cls){
   if(done) return;
-  const s = SCENES[cur], idx = slots.findIndex(x => !x.reserved);
+  const s = S, idx = slots.findIndex(x => !x.reserved);
   if(idx < 0) return;
   const it = s.all ? items.find(i => i.t && !i.found) : items.find(i => i.t && i.k === idx && !i.found);
   if(!it) return;
