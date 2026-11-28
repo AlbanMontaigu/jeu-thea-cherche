@@ -1,0 +1,10 @@
+{
+  "name": "Cherche et trouve",
+  "short_name": "Cherche",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#fff8e1",
+  "theme_color": "#ffd54f",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
