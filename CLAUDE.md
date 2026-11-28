@@ -32,7 +32,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 
 ## Mise en ligne
 
-`python3 ../jeux-thea/tools/build.py` (numéro de build ; `deploy.py` refuse s'il n'est pas à jour), commit, puis `python3 deploy.py` (local, gitignoré) : empaquette les fichiers de sa liste `FILES` (un nouveau fichier servi doit y entrer) et les versionne (`?v=<empreinte>`). Le Dockerfile embarqué doit rester sous 128 Ko (limite Coolify, contrôlée par le script). Un `git push` ne met pas en ligne. Numéro de build : dans l'en-tête du menu (`TheaKit.buildIn($('#mhead'))`), en bas à droite dans la barre pendant une partie.
+`python3 ../jeux-thea/tools/build.py` (numéro de build ; `deploy.py` refuse s'il n'est pas à jour), commit, puis `python3 deploy.py` (local, gitignoré) : empaquette les fichiers de sa liste `FILES` (un nouveau fichier servi doit y entrer) et les versionne (`?v=<empreinte>`). Le Dockerfile embarqué doit rester sous ≈ 92 Ko : Coolify le ré-encode en base64 dans un seul argument shell (128 Ko), contrôlé par le script. Les bibliothèques de `vendor/` n'y voyagent pas : `ADD` les télécharge au build, version figée et somme sha256 du fichier local (un octet différent = build en échec) ; elles restent servies par le site. Un `git push` ne met pas en ligne. Numéro de build : dans l'en-tête du menu (`TheaKit.buildIn($('#mhead'))`), en bas à droite dans la barre pendant une partie.
 
 <!-- COMMUN:DEBUT (bloc synchronisé depuis jeux-thea/docs/CLAUDE-commun.md, ne pas éditer ici) -->
 ## Consignes communes aux jeux de Théa
