@@ -2,27 +2,37 @@
 
 https://cherche.montaigu.org — retrouver des objets cachés dans un tableau. 36 tableaux, 3 niveaux, variantes à chaque partie. Détail du jeu : `README.md`.
 
+Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-confetti, plus aucun moteur fait main).
+
 ## Fichiers (où chercher)
 
-- `index.html` : **le moteur** (placement, variantes, indices, envol vers la liste, sons synthétisés `AudioContext`).
+- `game.js` : **le moteur** — variantes (`variant`, `setup`), placement (`place`, `touchable`), partie (`play`), gigotement (`wiggle`), envol vers la case (`flyTo`, MotionPath), indices (`armHints`, `hint`), fête (`win`, `dance`, `party`), sons synthétisés `AudioContext` (gardés, FRAMEWORK § 7).
 - `scenes.js` : **contenu** — les tableaux (zones, objets, cachettes) et `LEVELS`. Données seulement.
 - `decor.js`, `decor2.js` : **dessins** SVG des décors (`DECOR`) et premiers plans (`FRONT`). Gros fichiers : `grep -n`, jamais lus en entier.
+- `style.css` : mise en page et décor (CSS = décor seulement).
+- `index.html` : la page, charge les scripts dans l'ordre (FRAMEWORK § 5).
+- `vendor/` : gsap, MotionPathPlugin (3.15.1), confetti (1.9.4). Jamais ouvert.
 - `thea-kit.js` : copie du kit commun, ne pas modifier ici. Les boutons sont rangés dans la barre du jeu via `TheaKit.dock()`.
-- `docs/FRAMEWORK.md` : copie synchronisée du framework.
+- `tools/` : les tests. `docs/FRAMEWORK.md` : copie synchronisée du framework.
 
-## Tester
+## Règles du moteur
+
+- Un écran = une portée GSAP : `enter()` (appelé par `menu()` et `play()`) annule tout ce que l'écran précédent avait lancé (envol, indice, danse, attentes). Ce qui naît d'une tape passe par `within(fn)`. Attente : `gsap.delayedCall`, jamais `setTimeout`.
+- La pose de repos d'un objet (centrage, penché, miroir) est posée par `gsap.set` et retenue dans `it.rot` / `it.mir` : toute animation d'un objet y revient. Pas de `translate`/`rotate`/`scale` CSS sur `.item`, pas d'animation CSS sur un élément animé par GSAP (FRAMEWORK § 6.9).
+- Un objet à trouver n'est jamais entièrement recouvert : après placement, `touchable()` le fait passer devant si aucun doigt ne l'atteint (arrivait 7 fois sur 320 en portrait téléphone, palier max).
+- Indice : voile large après 18 s sans trouver, resserré après 32 s. Mauvaise touche = l'objet gigote, jamais d'échec.
+
+## Tester (obligatoire avant mise en ligne)
 
 - Ouvrir un tableau précis : `index.html#s=N` (0 à 35) ; forcer une variante : `#s=N&f=1&p=snow&t=2&r=5&a=1` (miroir, ambiance, palier, tirage, mode série).
-- `node check.js 2>&1 | tail -20` : cohérence du contenu.
-- `node layout-check.js 2>&1 | tail -20` : 7 tailles d'écran, 36 tableaux, aucun bouton du kit hors de la barre, rien ne se chevauche.
+- `node tools/check.js 2>&1 | tail -3` : cohérence du contenu (sans navigateur).
+- `node tools/play-check.js [--only 0,5] 2>&1 | tail -20` : partie complète au doigt, 36 tableaux × 3 réglages × 2 écrans (mauvaise tape, bonnes tapes, ▶️, étoile, indice, changement d'écran en plein vol). ~4 min.
+- `node tools/layout-check.js 2>&1 | tail -20` : 7 tailles d'écran, 36 tableaux, aucun bouton du kit hors de la barre, rien ne se chevauche.
+- Les deux derniers peuvent tourner en parallèle. Vérifiés par mutation le 29/11 (gigotement, ▶️, étoile, indice, portée, nettoyage du vol : chacun retiré → FAIL).
 
 ## Mise en ligne
 
-`python3 ../jeux-thea/tools/build.py` (numéro de build ; `deploy.py` refuse s'il n'est pas à jour), commit, puis `python3 deploy.py` (local, gitignoré) : empaquette les fichiers et les versionne (`?v=<empreinte>`). Un `git push` ne met pas en ligne. Numéro de build : dans l'en-tête du menu (`TheaKit.buildIn($('#mhead'))`), en bas à droite dans la barre pendant une partie.
-
-## Migration vers le framework (FRAMEWORK § 13)
-
-Pas encore commencée. Candidats : envol de l'objet trouvé vers la liste → Flip ; indices temporisés → `gsap.delayedCall` ; fête de fin → canvas-confetti. Les petits sons synthétisés peuvent rester.
+`python3 ../jeux-thea/tools/build.py` (numéro de build ; `deploy.py` refuse s'il n'est pas à jour), commit, puis `python3 deploy.py` (local, gitignoré) : empaquette les fichiers de sa liste `FILES` (un nouveau fichier servi doit y entrer) et les versionne (`?v=<empreinte>`). Le Dockerfile embarqué doit rester sous 128 Ko (limite Coolify, contrôlée par le script). Un `git push` ne met pas en ligne. Numéro de build : dans l'en-tête du menu (`TheaKit.buildIn($('#mhead'))`), en bas à droite dans la barre pendant une partie.
 
 <!-- COMMUN:DEBUT (bloc synchronisé depuis jeux-thea/docs/CLAUDE-commun.md, ne pas éditer ici) -->
 ## Consignes communes aux jeux de Théa

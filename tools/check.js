@@ -1,8 +1,8 @@
-// Contrôle hors navigateur : node check.js
+// Contrôle hors navigateur : node tools/check.js
 // Charge decor.js + decor2.js + scenes.js, construit chaque décor (et chaque ambiance
 // de variante), vérifie zones / pools / cachettes. Dernière ligne : VERDICT.
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const dir = __dirname;
+const dir = path.join(__dirname, '..');
 const ctx = {console};
 vm.createContext(ctx);
 const src = ['decor.js', 'decor2.js', 'scenes.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');

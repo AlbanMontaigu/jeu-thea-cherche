@@ -1,18 +1,18 @@
-// Contrôle de mise en page : node layout-check.js [--shots DIR]
+// Contrôle de mise en page : node tools/layout-check.js [--shots DIR]
 // Ouvre le jeu dans Chrome sans écran, sur 7 tailles de tablette/téléphone, et vérifie :
 //  - qu'AUCUN bouton du kit (🌈, plein écran, 🔄) ne flotte : ni sur le tableau, ni sur les cartes du menu ;
 //  - en partie, sur les 36 tableaux (palier max, puis mode « trouve tous les … ») : les boutons du kit
 //    sont DANS la barre du bas, et 🏠 / outils / cases / ▶️ ne se chevauchent pas et restent dans l'écran ;
 //  - 🌈 « armé » (1re tape, il grossit) ne touche ni le tableau ni une case ;
 //  - 🔄 est forcé à apparaître (on fait croire au kit que le serveur a changé).
-// Dépendance de dev : playwright-core + Chrome (NODE_PATH=/tmp/cuisine-test/node_modules si besoin).
+// Dépendance de dev : playwright-core + Chrome (partagés dans ~/thea-jeux/node_modules).
 // Dernière ligne : VERDICT: OK|FAIL (exit 1 si FAIL).
 const path = require('path'), fs = require('fs'), http = require('http');
 let chromium;
 try { ({ chromium } = require('playwright-core')); } catch (e) {
   console.error('playwright-core manquant : npm i playwright-core (ou NODE_PATH vers un node_modules qui l\'a)'); process.exit(2);
 }
-const ROOT = __dirname;
+const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2);
 const SHOTS = (i => i >= 0 ? args[i + 1] : null)(args.indexOf('--shots'));
 const VIEWPORTS = [
@@ -23,7 +23,7 @@ const CHROME = process.env.CHROME || [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome',
 ].find(p => fs.existsSync(p));
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!p.startsWith(ROOT) || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }
