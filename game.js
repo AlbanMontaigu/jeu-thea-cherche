@@ -72,12 +72,15 @@ function setup(s, v){
     const fr = r => v.flip ? [100 - r[1], 100 - r[0], r[2], r[3]] : r;
     c.zones[k] = {r: z.r.map(fr), avoid: z.avoid && z.avoid.map(fr)};
   }
+  c.dzones = {};   // zones propres aux détails du décor (branches, fond de l'eau…), en miroir aussi
+  for(const [k, z] of Object.entries(s.dzones || DZONES[s.key] || {}))
+    c.dzones[k] = {r: z.r.map(r => v.flip ? [100 - r[1], 100 - r[0], r[2], r[3]] : r)};
   c.hides = (s.hides || []).map(h => [Math.min(94, Math.max(6, F(h[0]) + (v.seed ? Math.random()*8 - 4 : 0))), h[1], h[2], h[3]]);
   c.pal = v.pal ? PAL[v.pal] : s.pal;
   c.d = s.d || (LEVELS[s.lvl].d + v.tier * 3);
   c.size = (s.size || LEVELS[s.lvl].size) * (1 - v.tier * .05);
   c.hideTarget = Math.min(.85, (s.hideTarget || LEVELS[s.lvl].hideTarget) + v.tier * .1);
-  c.det = (s.det || LEVELS[s.lvl].det) + v.tier * 4;   // détails du décor (fouillis), plus nombreux à chaque palier
+  c.det = (s.det || LEVELS[s.lvl].det) + v.tier * 6;   // détails du décor (fouillis), plus nombreux à chaque palier
   c.detFront = Math.min(.5, (s.detFront ?? LEVELS[s.lvl].detFront) + (v.tier ? .05 * v.tier : 0));
   if(!s.all) c.n = Math.min(6, (s.n || LEVELS[s.lvl].n) + (v.tier >= 2 ? 1 : 0));
   if(v.all){
@@ -225,36 +228,58 @@ function play(i){
   updateCurrent(); armHints();
 }
 
-/* Détails du décor (DETAILS, scenes.js) : petits éléments propres au tableau, semés dans les zones des objets
-   pour mieux les cacher. Jamais un objet à trouver. La plupart sont derrière les objets (une tape les fait
-   gigoter) ; à partir du niveau 2, une part (detFront), plus petits, passent devant mais jamais sur le centre
-   d'un objet, et une tape les traverse (pointer-events: none), donc touchable() reste vrai. */
+/* Détails du décor (DETAILS, scenes.js) : petits éléments propres au tableau, semés pour mieux cacher les objets.
+   Jamais un objet à trouver. Placement vraisemblable :
+   - posés droits (± 5°) ; seuls les éléments légers (feuilles, plumes, bulles…) tournent librement ;
+   - perspective : dans une zone haute (sol, herbe), plus petits au fond, plus grands devant ;
+   - une bonne part s'agglutine au pied d'un objet ou d'un autre détail (touffe au pied du lapin, caillou
+     à côté du panier), comme dans un vrai paysage, ce qui cache aussi le bas des objets ;
+   - zones propres aux détails (`dzones` du tableau : branches, fond de l'eau…) en plus des zones des objets.
+   La plupart sont derrière les objets (une tape les fait gigoter) ; une part (detFront), plus petits, passe
+   devant sans jamais couvrir le centre d'un objet, et une tape les traverse (pointer-events: none). */
+const LOOSE = new Set(['🍃','🍂','🍁','🪶','🌸','✨','💫','🫧','❄️','🎊','🌟','⭐','💤','🧷','📎','📌','🎀']);
+function inZone(zone, x, y){
+  return zone.r.some(r => x >= r[0] && x <= r[1] && y >= r[2] && y <= r[3]) &&
+    !(zone.avoid && zone.avoid.some(a => x>a[0] && x<a[1] && y>a[2] && y<a[3]));
+}
 function decorate(s, W, H, minPx){
-  const sz = s.size * vmin(), dPlaced = [], back = [];
+  const sz = s.size * vmin(), dPlaced = [], back = [], zones = Object.assign({}, s.dzones, s.zones);
   // place réelle d'une zone à l'écran, en objets (une zone fine en portrait n'en tient que quelques-uns) :
   // on la remplit jusqu'à cette place, objets compris (les grandes zones ne sont jamais limitées)
   const room = {};
-  for(const [k, z] of Object.entries(s.zones))
-    room[k] = Math.floor(z.r.reduce((a, r) => a + ((r[1]-r[0])/100*W + sz) * ((r[3]-r[2])/100*H + sz), 0) / (sz*sz) * .8)
+  for(const [k, z] of Object.entries(zones))
+    room[k] = Math.floor(z.r.reduce((a, r) => a + ((r[1]-r[0])/100*W + sz) * ((r[3]-r[2])/100*H + sz), 0) / (sz*sz))
       - items.filter(it => it.z === k).length;
-  let det = (DETAILS[s.key] || []).filter(e => s.zones[e[1]]);
+  let det = (DETAILS[s.key] || []).filter(e => zones[e[1]]);
+  const clear = p => items.every(it => Math.hypot((p.x-it.x)/100*W, (p.y-it.y)/100*H) >= sz * .55);
   for(let k = 0; k < s.det; k++){
     det = det.filter(e => room[e[1]] > 0);
     if(!det.length) break;
-    const [e, z] = det[Math.random()*det.length|0];
+    const [e, z] = det[Math.random()*det.length|0], zone = zones[z];
     room[z]--;
     let front = Math.random() < s.detFront, pos = null;
-    for(let t = 0; t < (front ? 12 : 1) && !pos; t++){
-      const p = place(s.zones[z], W, H, dPlaced, minPx * .5);
-      if(!front || items.every(it => Math.hypot((p.x-it.x)/100*W, (p.y-it.y)/100*H) >= sz * .55)) pos = p;
-      else if(t === 11) { front = false; pos = p; }
+    for(let t = 0; t < 14 && !pos; t++){
+      let p;
+      // au pied d'un voisin de la même zone (objet ou détail) : à côté, un peu plus bas
+      const near = [...items.filter(it => it.z === z), ...dPlaced.filter(d => d.z === z)];
+      if(near.length && Math.random() < .5){
+        const n = near[Math.random()*near.length|0], side = Math.random() < .5 ? -1 : 1;
+        p = {x: n.x + side * (.5 + Math.random()*.35) * sz / W * 100, y: n.y + (.1 + Math.random()*.3) * sz / H * 100};
+        if(!inZone(zone, p.x, p.y)) continue;
+      } else p = place(zone, W, H, dPlaced, minPx * .45);
+      if(!front || clear(p)) pos = p;
     }
-    dPlaced.push(pos);
+    if(!pos){ front = false; pos = place(zone, W, H, dPlaced, minPx * .45); }
+    pos.z = z; dPlaced.push(pos);
+    // perspective dans une zone haute : 0,7 au fond → 1,15 devant
+    const r = zone.r.find(r => pos.x >= r[0] && pos.x <= r[1] && pos.y >= r[2] && pos.y <= r[3]);
+    const depth = r && r[3] - r[2] >= 12 ? .7 + .45 * (pos.y - r[2]) / (r[3] - r[2]) : 1;
     const el = document.createElement('span');
     el.className = 'deco' + (front ? ' front' : ''); el.textContent = e;
     el.style.left = pos.x + '%'; el.style.top = pos.y + '%';
-    el.style.fontSize = s.size * (front ? .45 + Math.random()*.2 : .55 + Math.random()*.45) + 'vmin';
-    const rot = +((Math.random()*2-1) * 25).toFixed(1), mir = Math.random() < .5 ? -1 : 1;
+    el.style.fontSize = (s.size * depth * (front ? .5 + Math.random()*.2 : .6 + Math.random()*.4)).toFixed(2) + 'vmin';
+    const loose = LOOSE.has(e);
+    const rot = +((Math.random()*2-1) * (loose ? 70 : 5)).toFixed(1), mir = Math.random() < (loose ? .5 : .3) ? -1 : 1;
     gsap.set(el, {xPercent: -50, yPercent: -50, rotation: rot, scaleX: mir});
     el._it = {el, rot, mir};
     if(front) scene.insertBefore(el, $('#frontwrap')); else back.push(el);

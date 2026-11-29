@@ -6,7 +6,7 @@ const dir = path.join(__dirname, '..');
 const ctx = {console};
 vm.createContext(ctx);
 const src = ['decor.js', 'decor2.js', 'scenes.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-vm.runInContext(src + '\nthis.SCENES=SCENES;this.front=front;this.LEVELS=LEVELS;this.PAL=PAL;this.FRONT=FRONT;this.DETAILS=DETAILS;this.setSeed=v=>{SEED_OFS=v;};', ctx);
+vm.runInContext(src + '\nthis.SCENES=SCENES;this.front=front;this.LEVELS=LEVELS;this.PAL=PAL;this.FRONT=FRONT;this.DETAILS=DETAILS;this.DZONES=DZONES;this.setSeed=v=>{SEED_OFS=v;};', ctx);
 let bad = 0;
 const keys = new Set();
 ctx.SCENES.forEach((s, i) => {
@@ -32,7 +32,7 @@ ctx.SCENES.forEach((s, i) => {
     const U15 = /[\u{1FA75}-\u{1FA77}\u{1FA87}\u{1FA88}\u{1FAAD}-\u{1FAAF}\u{1FABB}-\u{1FABD}\u{1FABF}\u{1FACE}\u{1FACF}\u{1FADA}\u{1FADB}\u{1FAE8}]/u;  // 🩵🪇🪭🪻🪿🫎🫚🫨…
     if (!det || det.length < 4) issues.push('détails du décor absents');
     else for (const [e, z] of det) {
-      if (!s.zones[z]) issues.push('détail ' + e + ' : zone inconnue ' + z);
+      if (!s.zones[z] && !(ctx.DZONES[s.key] || {})[z]) issues.push('détail ' + e + ' : zone inconnue ' + z);
       if (poolE.has(e)) issues.push('détail ' + e + ' = objet du tableau');
       if (U15.test(e)) issues.push('détail ' + e + ' : emoji trop récent');
     }
