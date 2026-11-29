@@ -33,7 +33,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 
 ## Mise en ligne
 
-`python3 ../jeux-thea/tools/build.py` (numéro de build ; `deploy.py` refuse s'il n'est pas à jour), commit, puis `python3 deploy.py` (local, gitignoré) : empaquette les fichiers de sa liste `FILES` (un nouveau fichier servi doit y entrer) et les versionne (`?v=<empreinte>`). Le Dockerfile embarqué doit rester sous ≈ 92 Ko : Coolify le ré-encode en base64 dans un seul argument shell (128 Ko), contrôlé par le script. Les bibliothèques de `vendor/` n'y voyagent pas : `ADD` les télécharge au build, version figée et somme sha256 du fichier local (un octet différent = build en échec) ; elles restent servies par le site. Un `git push` ne met pas en ligne. Numéro de build : dans l'en-tête du menu (`TheaKit.buildIn($('#mhead'))`), en bas à droite dans la barre pendant une partie.
+`python3 ../jeux-thea/tools/build.py` (numéro de build ; `deploy.py` refuse s'il n'est pas à jour), commit, `git push` (sauvegarde), puis `python3 deploy.py` (app Coolify `cherche`) (local, gitignoré) : empaquette les fichiers de sa liste `FILES` (un nouveau fichier servi doit y entrer) et les versionne (`?v=<empreinte>`). Le Dockerfile embarqué doit rester sous ≈ 92 Ko : Coolify le ré-encode en base64 dans un seul argument shell (128 Ko), contrôlé par le script. Les bibliothèques de `vendor/` n'y voyagent pas : `ADD` les télécharge au build, version figée et somme sha256 du fichier local (un octet différent = build en échec) ; elles restent servies par le site. Un `git push` ne met pas en ligne. Numéro de build : dans l'en-tête du menu (`TheaKit.buildIn($('#mhead'))`), en bas à droite dans la barre pendant une partie.
 
 <!-- COMMUN:DEBUT (bloc synchronisé depuis jeux-thea/docs/CLAUDE-commun.md, ne pas éditer ici) -->
 ## Consignes communes aux jeux de Théa
@@ -75,6 +75,19 @@ Théa, **3 ans**, sur tablette. Elle ne lit pas.
 - **Aucune mise en ligne sans tests verts** (dernière ligne `VERDICT: OK`) : les tests *ciblés* sur ce qui a changé suffisent pour une petite modif (règle 6). `playwright-core` est installé dans `~/thea-jeux/node_modules` (Chrome : `/Applications/Google Chrome.app`).
 - Les nouveaux dessins restent à valider par Alban sur la tablette.
 - **Numéro de build** : après toute modification, avant le commit, `python3 ../jeux-thea/tools/build.py` (jamais de numéro ni de `VERSION` à la main) → FRAMEWORK § 11.
-- **Un `git push` ne met pas en ligne** : voir la commande propre au jeu ci-dessous.
 - Commits en français, messages courts et parlants. Dépôts publics : jamais de secret, jamais `deploy.py` (local, gitignoré).
+
+### Mise en ligne sur Coolify → FRAMEWORK § 11
+Tous les sites tournent sur **Coolify (Dedibox), projet `thea`**, derrière Cloudflare Access `*.montaigu.org`. **Un `git push` ne met jamais en ligne** (pas de webhook). Se lance **depuis le Mac mini** (les scripts passent par l'accès SSH root à la Dedibox ; l'API HTTP de Coolify répond 403, ne pas l'essayer).
+
+Deux modes, selon le site (la commande exacte est dans la partie propre au jeu, plus haut) :
+- **Coolify construit depuis GitHub** (cuisine, habille, veto, dessine) : tests verts → `python3 ../jeux-thea/tools/build.py .` → commit → `git push` → `python3 ~/.openclaw/scripts/coolify-deploy.py <app>`. Le script attend la fin et affiche `✅ Déploiement terminé` ; il déploie **le dernier commit poussé**, donc un oubli de push = ancienne version en ligne.
+- **Script local `deploy.py`** (accueil `jeux-thea`, `cherche`) : tests verts → `build.py` → commit → `git push` (sauvegarde) → `python3 deploy.py`. Il empaquette les fichiers de sa liste `FILES` (un nouveau fichier servi doit y entrer) et refuse si le numéro de build n'est pas à jour.
+
+Vérifier (un `curl` public tombe sur la page Access, 302, ça ne prouve rien) :
+- `python3 ~/.openclaw/scripts/coolify-deploy.py --list` : nom, uuid et statut de chaque app.
+- `python3 ~/.openclaw/scripts/dedibox.py exec "docker ps --format '{{.Image}} {{.Status}}' | grep <uuid>"` : en mode GitHub, l'image porte le **SHA du commit** déployé (`<uuid>:<sha>`), à comparer à `git rev-parse HEAD`. En mode `deploy.py` (tag `latest`), regarder un fichier dans le conteneur (`docker exec <conteneur> grep … /usr/share/nginx/html/index.html`).
+- Côté tablette, le kit affiche 🔄 si le numéro de build du serveur a changé.
+
+Hors de portée d'une session de jeu (c'est le travail de Clawd) : créer l'app Coolify d'un nouveau jeu, l'ingress cloudflared, le CNAME, l'accès Cloudflare. Un nouveau jeu sans app Coolify → le demander, ne pas improviser.
 <!-- COMMUN:FIN -->
