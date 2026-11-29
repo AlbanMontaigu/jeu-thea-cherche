@@ -226,8 +226,9 @@ function play(i){
     const mir = Math.random() < (it.t ? (s.lvl >= 2 ? .3 : 0) : .4) ? -1 : 1;
     // pose de repos : centré sur son point, penché, parfois en miroir (le gigotement y revient)
     gsap.set(el, {xPercent: -50, yPercent: -50, rotation: rot, scaleX: mir});
-    // f : taille propre (les cibles faciles et les objets cachés gardent la taille pleine)
-    Object.assign(it, {el, found:false, rot, mir, f: easy ? 1 : .8 + Math.random()*.35});
+    // f : taille propre (les cibles faciles et les objets cachés gardent la taille pleine). Tableau peint : une
+    // cible a la même taille que les autres objets, elle ne doit pas se repérer à sa taille (Alban, 29/11/2026)
+    Object.assign(it, {el, found:false, rot, mir, f: easy && !s.paint ? 1 : .8 + Math.random()*.35});
     el._it = it;
     return it;
   });
@@ -265,7 +266,7 @@ function arrange(W, H){
     const pos = hidden.get(it) || place(s.zones[it.z], W, H, placed, minPx);
     if(!hidden.has(it)) placed.push(pos);
     it.el.style.left = pos.x + '%'; it.el.style.top = pos.y + '%';
-    it.el.style.fontSize = s.size * (hidden.has(it) ? 1 : it.f) + 'vmin';
+    it.el.style.fontSize = s.size * (hidden.has(it) && !s.paint ? 1 : it.f) + 'vmin';
     it.x = pos.x; it.y = pos.y;
   });
   shuffle(live.slice()).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
