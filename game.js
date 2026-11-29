@@ -77,6 +77,8 @@ function setup(s, v){
   c.d = s.d || (LEVELS[s.lvl].d + v.tier * 3);
   c.size = (s.size || LEVELS[s.lvl].size) * (1 - v.tier * .05);
   c.hideTarget = Math.min(.85, (s.hideTarget || LEVELS[s.lvl].hideTarget) + v.tier * .1);
+  c.det = (s.det || LEVELS[s.lvl].det) + v.tier * 4;   // détails du décor (fouillis), plus nombreux à chaque palier
+  c.detFront = Math.min(.5, (s.detFront ?? LEVELS[s.lvl].detFront) + (v.tier ? .05 * v.tier : 0));
   if(!s.all) c.n = Math.min(6, (s.n || LEVELS[s.lvl].n) + (v.tier >= 2 ? 1 : 0));
   if(v.all){
     // la zone la plus grande accueille la série à retrouver
@@ -172,7 +174,7 @@ function play(i){
   $('#animwrap').innerHTML = a.anim;
   $('#bgimg').classList.toggle('flip', v.flip); $('#animwrap').classList.toggle('flip', v.flip);
   $('#frontwrap').innerHTML = s.hides.length ? front(s.hides, s.pal) : '';
-  scene.querySelectorAll('.item').forEach(e => e.remove());
+  scene.querySelectorAll('.item, .deco').forEach(e => e.remove());
   targetsEl.innerHTML = '';
 
   let targets, rest;
@@ -214,12 +216,51 @@ function play(i){
   // un objet à trouver n'est jamais entièrement recouvert par un autre (petit écran, palier max) : il passe devant
   for(let pass = 0; pass < 2; pass++)
     items.filter(it => it.t && !touchable(it.el)).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
+  decorate(s, W, H, minPx);
 
   slots = targets.map(e => {
     const d = document.createElement('div'); d.className = 'slot'; d.innerHTML = `<span class="e">${e[0]}</span>`;
     targetsEl.appendChild(d); return {el:d, done:false, reserved:false};
   });
   updateCurrent(); armHints();
+}
+
+/* Détails du décor (DETAILS, scenes.js) : petits éléments propres au tableau, semés dans les zones des objets
+   pour mieux les cacher. Jamais un objet à trouver. La plupart sont derrière les objets (une tape les fait
+   gigoter) ; à partir du niveau 2, une part (detFront), plus petits, passent devant mais jamais sur le centre
+   d'un objet, et une tape les traverse (pointer-events: none), donc touchable() reste vrai. */
+function decorate(s, W, H, minPx){
+  const sz = s.size * vmin(), dPlaced = [], back = [];
+  // place réelle d'une zone à l'écran, en objets (une zone fine en portrait n'en tient que quelques-uns) :
+  // on la remplit jusqu'à cette place, objets compris (les grandes zones ne sont jamais limitées)
+  const room = {};
+  for(const [k, z] of Object.entries(s.zones))
+    room[k] = Math.floor(z.r.reduce((a, r) => a + ((r[1]-r[0])/100*W + sz) * ((r[3]-r[2])/100*H + sz), 0) / (sz*sz) * .8)
+      - items.filter(it => it.z === k).length;
+  let det = (DETAILS[s.key] || []).filter(e => s.zones[e[1]]);
+  for(let k = 0; k < s.det; k++){
+    det = det.filter(e => room[e[1]] > 0);
+    if(!det.length) break;
+    const [e, z] = det[Math.random()*det.length|0];
+    room[z]--;
+    let front = Math.random() < s.detFront, pos = null;
+    for(let t = 0; t < (front ? 12 : 1) && !pos; t++){
+      const p = place(s.zones[z], W, H, dPlaced, minPx * .5);
+      if(!front || items.every(it => Math.hypot((p.x-it.x)/100*W, (p.y-it.y)/100*H) >= sz * .55)) pos = p;
+      else if(t === 11) { front = false; pos = p; }
+    }
+    dPlaced.push(pos);
+    const el = document.createElement('span');
+    el.className = 'deco' + (front ? ' front' : ''); el.textContent = e;
+    el.style.left = pos.x + '%'; el.style.top = pos.y + '%';
+    el.style.fontSize = s.size * (front ? .45 + Math.random()*.2 : .55 + Math.random()*.45) + 'vmin';
+    const rot = +((Math.random()*2-1) * 25).toFixed(1), mir = Math.random() < .5 ? -1 : 1;
+    gsap.set(el, {xPercent: -50, yPercent: -50, rotation: rot, scaleX: mir});
+    el._it = {el, rot, mir};
+    if(front) scene.insertBefore(el, $('#frontwrap')); else back.push(el);
+  }
+  const first = scene.querySelector('.item');           // derrière tous les objets
+  back.forEach(el => scene.insertBefore(el, first || $('#frontwrap')));
 }
 
 /* Un doigt peut-il toucher cet objet quelque part (grille 5×5) ? Le premier plan des cachettes ne compte
@@ -240,6 +281,8 @@ function updateCurrent(){
 
 scene.addEventListener('pointerdown', ev => {
   audio();
+  const deco = ev.target.closest('.deco');
+  if(deco && !done){ wiggle(deco._it); return; }   // un détail du décor gigote aussi, sans son
   const el = ev.target.closest('.item');
   if(!el || done) return;
   const it = el._it, s = S;

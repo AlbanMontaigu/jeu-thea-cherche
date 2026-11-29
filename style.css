@@ -42,6 +42,9 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #grain{z-index:1;opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* centrage, rotation et miroir d'un objet : posés par GSAP (gsap.set), pas ici */
 .item{position:absolute;line-height:1;padding:1vmin;cursor:pointer;z-index:2;filter:drop-shadow(0 .6vmin .4vmin rgba(0,0,0,.35))}
+/* détails du décor (fouillis) : même rendu que les objets ; derrière eux, sauf .front (petits, traversés par les tapes) */
+.deco{position:absolute;line-height:1;padding:1vmin;z-index:1;filter:drop-shadow(0 .6vmin .4vmin rgba(0,0,0,.35))}
+.deco.front{z-index:2;pointer-events:none;padding:0}
 #frontwrap{z-index:3}
 #fly{position:fixed;inset:0;pointer-events:none;z-index:20}
 .flyer{position:fixed;line-height:1;padding:1vmin;filter:drop-shadow(0 0 2vmin #fff59d)}

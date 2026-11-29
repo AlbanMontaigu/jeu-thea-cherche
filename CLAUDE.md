@@ -7,7 +7,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 ## Fichiers (où chercher)
 
 - `game.js` : **le moteur** — variantes (`variant`, `setup`), placement (`place`, `touchable`), partie (`play`), gigotement (`wiggle`), envol vers la case (`flyTo`, MotionPath), indices (`armHints`, `hint`), fête (`win`, `dance`, `party`), sons synthétisés `AudioContext` (gardés, FRAMEWORK § 7).
-- `scenes.js` : **contenu** — les tableaux (zones, objets, cachettes) et `LEVELS`. Données seulement.
+- `scenes.js` : **contenu** — les tableaux (zones, objets, cachettes), `LEVELS` et `DETAILS` (fouillis du décor par tableau). Données seulement.
 - `decor.js`, `decor2.js` : **dessins** SVG des décors (`DECOR`) et premiers plans (`FRONT`). Gros fichiers : `grep -n`, jamais lus en entier.
 - `style.css` : mise en page et décor (CSS = décor seulement).
 - `index.html` : la page, charge les scripts dans l'ordre (FRAMEWORK § 5).
@@ -20,6 +20,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 - Un écran = une portée GSAP : `enter()` (appelé par `menu()` et `play()`) annule tout ce que l'écran précédent avait lancé (envol, indice, danse, attentes). Ce qui naît d'une tape passe par `within(fn)`. Attente : `gsap.delayedCall`, jamais `setTimeout`.
 - La pose de repos d'un objet (centrage, penché, miroir) est posée par `gsap.set` et retenue dans `it.rot` / `it.mir` : toute animation d'un objet y revient. Pas de `translate`/`rotate`/`scale` CSS sur `.item`, pas d'animation CSS sur un élément animé par GSAP (FRAMEWORK § 6.9).
 - Un objet à trouver n'est jamais entièrement recouvert : après placement, `touchable()` le fait passer devant si aucun doigt ne l'atteint (arrivait 7 fois sur 320 en portrait téléphone, palier max).
+- Fouillis (`decorate`) : éléments `.deco` non comptés comme objets, derrière les `.item` ; les `.deco.front` (part `detFront`) sont petits, à distance du centre de chaque objet, et `pointer-events: none` (n'empêchent ni les tapes ni `touchable()`). Chaque zone est plafonnée à sa place réelle en pixels (`room`), pour que les zones fines restent lisibles en portrait. Un emoji de `DETAILS` ne doit jamais être dans le `pool` du tableau.
 - Indice : voile large après 18 s sans trouver, resserré après 32 s. Mauvaise touche = l'objet gigote, jamais d'échec.
 
 ## Tester (obligatoire avant mise en ligne)
