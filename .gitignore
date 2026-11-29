@@ -2,3 +2,4 @@
 deploy.py
 __pycache__/
 .DS_Store
+art-src/

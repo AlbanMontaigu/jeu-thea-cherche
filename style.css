@@ -38,6 +38,11 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #game{display:flex;flex-direction:column}
 #scene{position:relative;flex:1;overflow:hidden;background:#9ad9ff}
 #bgimg{object-fit:fill}
+/* tableau peint : jamais étiré, recadré (le moteur ramène les zones à la partie visible, game.js paintMap) */
+#bgimg.paint{object-fit:cover}
+/* autocollant peint à la place d'un emoji : même boîte qu'un glyphe (taille = font-size), le contenu y tient entier */
+.item img,.deco img,.flyer img,.slot .e img{display:block;width:1.4em;height:1.2em;object-fit:contain;pointer-events:none}
+.hide{position:absolute;transform:translateX(-50%);width:auto;filter:drop-shadow(0 .4vmin .3vmin rgba(0,0,0,.25))}
 .flip{transform:scaleX(-1)}
 #grain{z-index:1;opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* centrage, rotation et miroir d'un objet : posés par GSAP (gsap.set), pas ici */

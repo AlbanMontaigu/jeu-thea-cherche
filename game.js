@@ -34,6 +34,7 @@ function art(i, v = {}){
   const k = i + '|' + (v.pal || '') + '|' + (v.seed || 0);
   if(!ART[k]){
     const s = SCENES[i];
+    if(s.paint) return ART[k] = {src: s.paint.dir + '/bg-l.webp', anim: ''};   // tableau peint : la miniature = l'image paysage
     SEED_OFS = v.seed || 0;
     const d = s.decor(v.pal ? PAL[v.pal] : s.pal);
     SEED_OFS = 0;
@@ -42,6 +43,31 @@ function art(i, v = {}){
   return ART[k];
 }
 const cfg = s => Object.assign({}, LEVELS[s.lvl], s);
+
+/* ---------- Tableaux peints (scenes.js, PAINT_*) ----------
+   Le fond est recadré « cover » (jamais étiré) : l'image de l'orientation de l'écran, centrée, déborde d'un côté.
+   Zones et cachettes sont données en % de l'image : paintMap les ramène en % de la scène et les rogne à la partie
+   visible. Un objet ou un détail est un autocollant (<img>) dont la taille suit font-size, comme un emoji. */
+const orient = (W, H) => W >= H ? 'l' : 'p';
+function glyph(s, e){
+  const f = s.paint && s.paint.spr[e];
+  return f ? `<img src="${s.paint.dir}/${f}.webp" alt="" draggable="false">` : e;
+}
+// m : marge en px gardée au bord de la scène (un objet est centré sur son point : sans elle il dépasse du cadre)
+function paintMap(paint, W, H, m){
+  const P = paint[orient(W, H)], k = Math.max(W / P.w, H / P.h), dw = P.w * k, dh = P.h * k;
+  const X = x => ((W - dw) / 2 + x / 100 * dw) / W * 100, Y = y => ((H - dh) / 2 + y / 100 * dh) / H * 100;
+  const mx = m / W * 100, my = m / H * 100, cut = (a, mg) => Math.min(100 - mg, Math.max(mg, a));
+  const rect = r => [cut(X(r[0]), mx), cut(X(r[1]), mx), cut(Y(r[2]), my), cut(Y(r[3]), my)];
+  const zones = {};
+  for(const [key, z] of Object.entries(P.zones)){
+    let r = z.r.map(rect).filter(q => q[1] - q[0] >= 2 && q[3] - q[2] >= 1);
+    if(!r.length) r = [rect(z.r[0])].map(q => [q[0], Math.max(q[1], q[0] + 2), q[2], Math.max(q[3], q[2] + 1)]);   // zone rognée : un mince bandeau au bord
+    zones[key] = {r, avoid: z.avoid && z.avoid.map(q => [X(q[0]), X(q[1]), Y(q[2]), Y(q[3])])};
+  }
+  const hides = P.hides.map(h => [X(h[0]), Y(h[1]), h[2], h[3]]).filter(h => h[0] > 6 && h[0] < 94 && h[1] > 10 && h[1] < 97);
+  return {zones, hides};
+}
 
 /* ---------- Variantes : chaque partie d'un même tableau est différente ----------
    - miroir : le décor est retourné gauche/droite (zones et cachettes suivent)
@@ -65,20 +91,24 @@ function variant(s){
   if(q('a')) v.all = q('a') === '1';
   return v;
 }
-function setup(s, v){
-  const c = cfg(s), F = x => v.flip ? 100 - x : x;
+/* Zones et cachettes de la partie, en % de la scène (W×H px), miroir compris. Un tableau peint les
+   recalcule à chaque changement de taille (l'image et son recadrage changent avec l'orientation). */
+function geom(c, s, v, W, H){
+  const src = s.paint ? paintMap(s.paint, W, H, c.size * .6 * vmin()) : s, F = x => v.flip ? 100 - x : x;
+  const fr = r => v.flip ? [100 - r[1], 100 - r[0], r[2], r[3]] : r;
   c.zones = {};
-  for(const [k, z] of Object.entries(s.zones)){
-    const fr = r => v.flip ? [100 - r[1], 100 - r[0], r[2], r[3]] : r;
-    c.zones[k] = {r: z.r.map(fr), avoid: z.avoid && z.avoid.map(fr)};
-  }
+  for(const [k, z] of Object.entries(src.zones)) c.zones[k] = {r: z.r.map(fr), avoid: z.avoid && z.avoid.map(fr)};
   c.dzones = {};   // zones propres aux détails du décor (branches, fond de l'eau…), en miroir aussi
-  for(const [k, z] of Object.entries(s.dzones || DZONES[s.key] || {}))
-    c.dzones[k] = {r: z.r.map(r => v.flip ? [100 - r[1], 100 - r[0], r[2], r[3]] : r)};
-  c.hides = (s.hides || []).map(h => [Math.min(94, Math.max(6, F(h[0]) + (v.seed ? Math.random()*8 - 4 : 0))), h[1], h[2], h[3]]);
+  for(const [k, z] of Object.entries(s.dzones || DZONES[s.key] || {})) c.dzones[k] = {r: z.r.map(fr)};
+  c.hides = (src.hides || []).map(h => [Math.min(94, Math.max(6, F(h[0]) + (v.seed ? Math.random()*8 - 4 : 0))), h[1], h[2], h[3]]);
+}
+function setup(s, v, W, H){
+  const c = cfg(s);
+  c.v = v;
   c.pal = v.pal ? PAL[v.pal] : s.pal;
   c.d = s.d || (LEVELS[s.lvl].d + v.tier * 3);
   c.size = (s.size || LEVELS[s.lvl].size) * (1 - v.tier * .05);
+  geom(c, s, v, W, H);   // après la taille : un tableau peint garde une marge d'un demi-objet au bord
   c.hideTarget = Math.min(.85, (s.hideTarget || LEVELS[s.lvl].hideTarget) + v.tier * .1);
   c.det = (s.det || LEVELS[s.lvl].det) + v.tier * 6;   // détails du décor (fouillis), plus nombreux à chaque palier
   c.detFront = Math.min(.5, (s.detFront ?? LEVELS[s.lvl].detFront) + (v.tier ? .05 * v.tier : 0));
@@ -168,15 +198,17 @@ function play(i){
   enter();
   cur = i; done = false;
   const v = variant(SCENES[i]);
-  const s = S = setup(SCENES[i], v);
   $('#menu').classList.add('hidden'); $('#game').classList.remove('hidden');
   if(window.TheaKit){ TheaKit.dock($('#tools')); TheaKit.buildIn(null); } // en bas à droite = dans la barre, hors du tableau
   nextBtn.classList.add('hidden');
+  const R = scene.getBoundingClientRect(), W = R.width, H = R.height;
+  const s = S = setup(SCENES[i], v, W, H);
   const a = art(i, v);
-  $('#bgimg').src = a.src;
+  $('#bgimg').src = s.paint ? paintBg(W, H) : a.src;
+  $('#bgimg').classList.toggle('paint', !!s.paint);
+  if(s.paint) ['l', 'p'].forEach(o => { new Image().src = `${s.paint.dir}/bg-${o}.webp`; });   // l'autre orientation prête si on tourne
   $('#animwrap').innerHTML = a.anim;
   $('#bgimg').classList.toggle('flip', v.flip); $('#animwrap').classList.toggle('flip', v.flip);
-  $('#frontwrap').innerHTML = s.hides.length ? front(s.hides, s.pal) : '';
   scene.querySelectorAll('.item, .deco').forEach(e => e.remove());
   targetsEl.innerHTML = '';
 
@@ -186,47 +218,77 @@ function play(i){
   const list = targets.map((e,k) => ({e:e[0], z:e[1], t:true, k}));
   for(let k=0; k<s.d; k++){ const e = rest[k % rest.length]; list.push({e:e[0], z:e[1], t:false}); }
 
-  const R = scene.getBoundingClientRect(), W = R.width, H = R.height;
-  const minPx = s.size/100 * Math.min(innerWidth, innerHeight) * 1.0;
-  const placed = [];
-  items = [];
-  /* Cachettes : un objet dépasse à moitié de derrière un buisson, un rocher, un panier… */
-  const hidden = new Map();
-  shuffle((s.hides||[]).slice()).forEach(h => {
-    const free = list.filter(it => !hidden.has(it) && it.z === h[3]);
-    const tgt = Math.random() < s.hideTarget ? free.find(it => it.t) : null;
-    const it = tgt || shuffle(free.filter(x => !x.t))[0];
-    if(it) hidden.set(it, {x:h[0] + (Math.random()*4-2), y:h[1] - 4});
-  });
-  hidden.forEach(p => placed.push(p));
-  list.forEach(it => {   // les cibles d'abord : elles ont les meilleures places
-    const pos = hidden.get(it) || place(s.zones[it.z], W, H, placed, minPx);
-    if(!hidden.has(it)) placed.push(pos);
+  items = list.map(it => {
     const el = document.createElement('span');
-    el.className = 'item'; el.textContent = it.e;
-    el.style.left = pos.x + '%'; el.style.top = pos.y + '%';
+    el.className = 'item'; el.innerHTML = glyph(s, it.e);
     const easy = it.t && s.lvl < 2;
-    el.style.fontSize = (easy || hidden.has(it) ? s.size : s.size * (.8 + Math.random()*.35)) + 'vmin';
     const rot = easy ? 0 : +((Math.random()*2-1) * 14).toFixed(1);
     const mir = Math.random() < (it.t ? (s.lvl >= 2 ? .3 : 0) : .4) ? -1 : 1;
     // pose de repos : centré sur son point, penché, parfois en miroir (le gigotement y revient)
     gsap.set(el, {xPercent: -50, yPercent: -50, rotation: rot, scaleX: mir});
-    Object.assign(it, {el, x:pos.x, y:pos.y, found:false, rot, mir});
+    // f : taille propre (les cibles faciles et les objets cachés gardent la taille pleine)
+    Object.assign(it, {el, found:false, rot, mir, f: easy ? 1 : .8 + Math.random()*.35});
     el._it = it;
-    items.push(it);
+    return it;
   });
-  shuffle(items.slice()).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
-  // un objet à trouver n'est jamais entièrement recouvert par un autre (petit écran, palier max) : il passe devant
-  for(let pass = 0; pass < 2; pass++)
-    items.filter(it => it.t && !touchable(it.el)).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
-  decorate(s, W, H, minPx);
+  arrange(W, H);
 
   slots = targets.map(e => {
-    const d = document.createElement('div'); d.className = 'slot'; d.innerHTML = `<span class="e">${e[0]}</span>`;
+    const d = document.createElement('div'); d.className = 'slot'; d.innerHTML = `<span class="e">${glyph(s, e[0])}</span>`;
     targetsEl.appendChild(d); return {el:d, done:false, reserved:false};
   });
   updateCurrent(); armHints();
 }
+const paintBg = (W, H) => `${S.paint.dir}/bg-${orient(W, H)}.webp`;
+
+/* Place les objets pas encore trouvés, les cachettes et le fouillis dans la scène (W×H px). Appelé au début de
+   la partie, et de nouveau pour un tableau peint quand l'écran change de taille ou d'orientation. */
+function arrange(W, H){
+  const s = S, live = items.filter(it => !it.found);
+  const minPx = s.size/100 * Math.min(innerWidth, innerHeight) * 1.0;
+  const placed = [];
+  scene.querySelectorAll('.deco').forEach(e => e.remove());
+  /* Cachettes : un objet dépasse à moitié de derrière un buisson, un rocher, un panier… */
+  const hidden = new Map();
+  shuffle((s.hides||[]).slice()).forEach(h => {
+    const free = live.filter(it => !hidden.has(it) && it.z === h[3]);
+    const tgt = Math.random() < s.hideTarget ? free.find(it => it.t) : null;
+    const it = tgt || shuffle(free.filter(x => !x.t))[0];
+    if(it) hidden.set(it, {x:h[0] + (Math.random()*4-2), y:h[1] - 4});
+  });
+  // premier plan des cachettes : SVG du décor, ou autocollant peint dont le haut passe juste sous le centre de l'objet
+  $('#frontwrap').innerHTML = !s.hides.length ? '' : !s.paint ? front(s.hides, s.pal) :
+    s.hides.map(h => `<img class="hide" alt="" src="${s.paint.dir}/${s.paint.front[h[2]]}.webp" ` +
+      `style="left:${h[0]}%;top:calc(${h[1] - 4}% + ${(s.size * .1).toFixed(2)}vmin);height:${(s.size * 1.6).toFixed(2)}vmin">`).join('');
+  hidden.forEach(p => placed.push(p));
+  live.forEach(it => {   // les cibles d'abord : elles ont les meilleures places
+    const pos = hidden.get(it) || place(s.zones[it.z], W, H, placed, minPx);
+    if(!hidden.has(it)) placed.push(pos);
+    it.el.style.left = pos.x + '%'; it.el.style.top = pos.y + '%';
+    it.el.style.fontSize = s.size * (hidden.has(it) ? 1 : it.f) + 'vmin';
+    it.x = pos.x; it.y = pos.y;
+  });
+  shuffle(live.slice()).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
+  // un objet à trouver n'est jamais entièrement recouvert par un autre (petit écran, palier max) : il passe devant
+  for(let pass = 0; pass < 2; pass++)
+    live.filter(it => it.t && !touchable(it.el)).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
+  decorate(s, W, H, minPx);
+}
+
+/* Tableau peint : tourner la tablette (ou passer en plein écran) change l'image et son recadrage, donc la place
+   des zones — on replace ce qui reste à trouver, dans la même partie (rien n'est perdu). */
+let reflow = null;
+addEventListener('resize', () => {
+  if(!S || !S.paint || done || $('#game').classList.contains('hidden')) return;
+  if(reflow) reflow.kill();
+  within(() => { reflow = gsap.delayedCall(.25, () => {
+    const R = scene.getBoundingClientRect();
+    geom(S, SCENES[cur], S.v, R.width, R.height);
+    $('#bgimg').src = paintBg(R.width, R.height);
+    arrange(R.width, R.height);
+    if(slots.some(x => !x.reserved)) armHints();
+  }); });
+});
 
 /* Détails du décor (DETAILS, scenes.js) : petits éléments propres au tableau, semés pour mieux cacher les objets.
    Jamais un objet à trouver. Placement vraisemblable :
@@ -275,7 +337,7 @@ function decorate(s, W, H, minPx){
     const r = zone.r.find(r => pos.x >= r[0] && pos.x <= r[1] && pos.y >= r[2] && pos.y <= r[3]);
     const depth = r && r[3] - r[2] >= 12 ? .7 + .45 * (pos.y - r[2]) / (r[3] - r[2]) : 1;
     const el = document.createElement('span');
-    el.className = 'deco' + (front ? ' front' : ''); el.textContent = e;
+    el.className = 'deco' + (front ? ' front' : ''); el.innerHTML = glyph(s, e);
     el.style.left = pos.x + '%'; el.style.top = pos.y + '%';
     el.style.fontSize = (s.size * depth * (front ? .5 + Math.random()*.2 : .6 + Math.random()*.4)).toFixed(2) + 'vmin';
     const loose = LOOSE.has(e);
@@ -340,7 +402,7 @@ function wiggle(it){
 function flyTo(el, sl){
   const r = el.getBoundingClientRect(), t = sl.el.getBoundingClientRect();
   const f = document.createElement('span');
-  f.className = 'flyer'; f.textContent = el.textContent;
+  f.className = 'flyer'; f.innerHTML = el.innerHTML;   // emoji ou autocollant peint
   f.style.fontSize = getComputedStyle(el).fontSize;
   f.style.left = r.left + 'px'; f.style.top = r.top + 'px';
   $('#fly').appendChild(f); el.remove();

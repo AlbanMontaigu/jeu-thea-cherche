@@ -13,10 +13,13 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 - `index.html` : la page, charge les scripts dans l'ordre (FRAMEWORK § 5).
 - `vendor/` : gsap, MotionPathPlugin (3.15.1), confetti (1.9.4). Jamais ouvert.
 - `thea-kit.js` : copie du kit commun, ne pas modifier ici. Les boutons sont rangés dans la barre du jeu via `TheaKit.dock()`.
+- `art/<tableau>/` : **tableaux peints** (Gemini) — `bg-l.webp` / `bg-p.webp` (fond paysage 21:9 / portrait 2:3) + un autocollant `.webp` détouré par objet, détail et cachette. Description dans `scenes.js` (`PAINT_FERME` : zones et cachettes en % de l'image, emoji → fichier). Seul `ferme` (n° 0) est peint au 29/11/2026, à valider par Alban avant les autres.
+- `art-src/` (gitignoré) : planches et consignes Gemini d'origine. `tools/gemini-img.py` (génération, clé dans `~/.openclaw/secrets/`, réponse coupée par le proxy du sandbox → hors sandbox), `tools/cutout.py` (détourage d'une planche en autocollants).
 - `tools/` : les tests. `docs/FRAMEWORK.md` : copie synchronisée du framework.
 
 ## Règles du moteur
 
+- **Tableau peint** (`paint` dans la scène) : fond recadré `object-fit: cover`, jamais étiré ; `paintMap` ramène les zones de l'image à l'écran (rognées à la partie visible, marge d'un demi-objet). Rien de ce qu'on cherche n'est peint dans le fond (Théa taperait un dessin qui ne réagit pas). Tourner l'écran en pleine partie → `resize` → `geom` + `arrange` replacent ce qui reste à trouver avec la bonne image. Pas d'ambiances (`pals`) : c'est une image. Nouveau tableau peint : planches 4×3 sur fond blanc, sans liseré d'autocollant, puis `tools/cutout.py`.
 - Un écran = une portée GSAP : `enter()` (appelé par `menu()` et `play()`) annule tout ce que l'écran précédent avait lancé (envol, indice, danse, attentes). Ce qui naît d'une tape passe par `within(fn)`. Attente : `gsap.delayedCall`, jamais `setTimeout`.
 - La pose de repos d'un objet (centrage, penché, miroir) est posée par `gsap.set` et retenue dans `it.rot` / `it.mir` : toute animation d'un objet y revient. Pas de `translate`/`rotate`/`scale` CSS sur `.item`, pas d'animation CSS sur un élément animé par GSAP (FRAMEWORK § 6.9).
 - Un objet à trouver n'est jamais entièrement recouvert : après placement, `touchable()` le fait passer devant si aucun doigt ne l'atteint (arrivait 7 fois sur 320 en portrait téléphone, palier max).

@@ -14,11 +14,25 @@ ctx.SCENES.forEach((s, i) => {
     const issues = [];
     if (keys.has(s.key)) issues.push('clé en double'); keys.add(s.key);
     const d = s.decor(s.pal);
-    const f = s.hides ? ctx.front(s.hides, s.pal) : '';
+    const f = s.hides && !s.paint ? ctx.front(s.hides, s.pal) : '';   // peint : cachettes = autocollants (vérifiés plus bas)
     const L = Object.assign({}, ctx.LEVELS[s.lvl], s);
     const zonesUsed = new Set(s.pool.map(p => p[1]));
     if (s.allZone) zonesUsed.add(s.allZone);
-    (s.hides || []).forEach(h => { zonesUsed.add(h[3]); if (!ctx.FRONT[h[2]]) issues.push('cachette inconnue ' + h[2]); });
+    (s.hides || []).forEach(h => { zonesUsed.add(h[3]); if (!ctx.FRONT[h[2]] && !(s.paint && s.paint.front[h[2]])) issues.push('cachette inconnue ' + h[2]); });
+    // tableau peint : les deux orientations ont les mêmes zones, valides ; chaque objet, détail et cachette a son image
+    if (s.paint) {
+      const has = f => fs.existsSync(path.join(dir, s.paint.dir, f + '.webp'));
+      for (const o of ['l', 'p']) {
+        const P = s.paint[o];
+        if (!P || !has('bg-' + o)) { issues.push('fond peint ' + o + ' absent'); continue; }
+        for (const z of zonesUsed) if (!P.zones[z]) issues.push(`zone ${z} absente (${o})`);
+        for (const [k, z] of Object.entries(P.zones)) for (const r of z.r) if (r.length !== 4 || r.some(n => n < 0 || n > 100 || isNaN(n)) || r[0] >= r[1] || r[2] > r[3]) issues.push(`zone ${k} invalide (${o})`);
+        for (const h of P.hides) { if (!s.paint.front[h[2]]) issues.push('cachette peinte inconnue ' + h[2]); if (!P.zones[h[3]]) issues.push('cachette hors zone ' + h[3]); }
+      }
+      const want = [...s.pool, ...(ctx.DETAILS[s.key] || [])].map(p => p[0]);
+      for (const e of want) if (!s.paint.spr[e] || !has(s.paint.spr[e])) issues.push('autocollant manquant ' + e);
+      for (const f of Object.values(s.paint.front)) if (!has(f)) issues.push('cachette sans image ' + f);
+    }
     const missing = [...zonesUsed].filter(z => !s.zones[z]);
     for (const [k, z] of Object.entries(s.zones)) for (const r of z.r) if (r.length !== 4 || r.some(n => n < 0 || n > 100 || isNaN(n)) || r[0] >= r[1] || r[2] > r[3]) issues.push('zone ' + k + ' invalide ' + JSON.stringify(r));
     const uniq = new Set(s.pool.map(p => p[0])).size;
