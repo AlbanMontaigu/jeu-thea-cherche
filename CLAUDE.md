@@ -26,6 +26,38 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 - Fouillis (`decorate`) : placement vraisemblable (droits sauf `LOOSE`, perspective dans les zones hautes, agglutinés au pied des voisins, `DZONES` pour les zones propres aux détails, en miroir via `setup`). Puis : éléments `.deco` non comptés comme objets, derrière les `.item` ; les `.deco.front` (part `detFront`) sont petits, à distance du centre de chaque objet, et `pointer-events: none` (n'empêchent ni les tapes ni `touchable()`). Chaque zone est plafonnée à sa place réelle en pixels (`room`), pour que les zones fines restent lisibles en portrait. Un emoji de `DETAILS` ne doit jamais être dans le `pool` du tableau.
 - Indice : voile large après 18 s sans trouver, resserré après 32 s. Mauvaise touche = l'objet gigote, jamais d'échec.
 
+## Tableaux peints (Gemini) — règles d'Alban et recette
+
+Validé par Alban le 29/11/2026 sur la ferme (n° 0) : « très détaillé comme un vrai cherche et trouve ». Les autres tableaux suivront la même recette, un par un, après son accord.
+
+### Règles (Alban, non négociables)
+- **Fond très détaillé**, rempli bord à bord de petites choses comme une page de vrai livre cherche-et-trouve ; seul le ciel reste dégagé. Fond **statique** (image) : pas d'ambiances (`pals`), pas d'animation.
+- **Paysage ET portrait** : une image par orientation (`bg-l` 21:9, `bg-p` 2:3, portrait **repeint** avec le paysage en référence, pas un recadrage). Jamais étirée (`object-fit: cover`). Tourner la tablette en pleine partie change d'image et replace ce qui reste à trouver, sans rien perdre.
+- **Rien de ce qu'on cherche n'est peint dans le fond** (ni animal, ni personne, ni objet du `pool`) : Théa taperait un dessin qui ne réagit pas. Niches, poulaillers, clapiers peints vides.
+- **Objets = autocollants peints dans le même style** que le fond (pas d'emoji sur un tableau peint), détails du fouillis et cachettes compris. Chaque emoji du `pool` et de `DETAILS` a son image (`check.js` le vérifie).
+- **Même dynamique qu'avant** : tirage, cachettes, fouillis, gigotement, envol vers la case, indices, paliers, miroir.
+- **Une cible n'est pas plus grosse que les autres** : elle ne doit jamais se repérer à sa taille (ni taille pleine « facile », ni pour l'objet caché).
+- **Ça se fond dans le décor, logiquement et naturellement, tout en restant cliquable** :
+  - échelle naturelle : taille relative par autocollant (`paint.k`, vache = 1 ; souris, poussin, œuf, abeille ≈ 0,4) × perspective (`depth` : 0,7 au fond d'une zone de sol → 1,15 devant) ;
+  - rangés du fond vers l'avant (ce qui est devant cache ce qui est derrière) ;
+  - debout (± 4°), seul ce qui vole penche ; tournés à gauche ou à droite au hasard ;
+  - au bon endroit : animaux de mare dans l'eau, oiseaux / ballon / papillons dans le ciel, rien de lourd en l'air ;
+  - **cliquable** : la boîte de l'objet (zone de tape) ne descend jamais sous `paint.minTap` (7,5 vmin de police ≈ 12 vmin de cible, FRAMEWORK § 3) ; seule l'image y est réduite (`--k` sur l'`<img>`, jamais de transform CSS sur `.item`).
+- Aucun objet coupé par le bord : `paintMap` garde une marge d'un demi-objet.
+
+### Moteur (game.js)
+- `paint` dans la scène (`scenes.js`, ex. `PAINT_FERME`) : `dir`, `l`/`p` (`w`, `h`, `zones`, `hides` **en % de l'image**), `front` (forme de cachette → image), `spr` (emoji → image), `k` (taille relative), `minTap`. `zones`/`hides` de la scène = celles de `l` (pour `check.js`).
+- `paintMap` : image → % de la scène (recadrage cover, zones rognées à la partie visible). `geom` : zones + miroir, recalculé à chaque `resize`. `arrange` : cachettes, objets restants et fouillis (au début et après `resize`). `glyph` : emoji ou `<img>`. `depth` : perspective.
+- Images servies hors Dockerfile : `deploy.py` les ajoute par `ADD` depuis GitHub (dépôt public) au commit HEAD, somme sha256 → **committer ET pousser `art/` avant `deploy.py`** (il refuse sinon).
+
+### Recette d'un nouveau tableau peint
+1. Consignes dans `art-src/<tableau>/` (gitignoré ; modèle : `art-src/ferme/*.txt`). Fond : bandes horizontales (ciel ~15–20 %, décor au milieu, premier plan très chargé), place de la mare / zone spéciale en %, éléments importants loin des bords, **liste explicite de ce qui est interdit** (tous les objets du pool).
+2. `python3 tools/gemini-img.py OUT.png --ratio 21:9 < bg-l.txt`, puis portrait `--ratio 2:3 --ref bg-l.png`. **Hors sandbox** : le proxy du sandbox coupe la réponse (~13 Mo) → `IncompleteRead`. Regarder l'image : refaire si un animal s'y est glissé ou si c'est trop aéré.
+3. Planches d'autocollants : grille 4×3 (ou 4×4), fond **blanc uni**, ordre imposé, « **NO white sticker border, NO die-cut outline** » (sinon liseré blanc qui fait « collé »), contour brun continu, sujets bien séparés. Puis `python3 tools/cutout.py planche.png 4 3 /tmp/x noms… [--holes panier,seau]` (`--holes` vide l'intérieur des anses ; jamais pour un œuf ou un cygne). Contrôler le détourage sur fond vert.
+4. Fonds en webp (`bg-l` 2560 px, `bg-p` 1600 px, q80 ≈ 0,5 Mo chacun) + autocollants dans `art/<tableau>/`.
+5. Zones et cachettes **en % de l'image**, mesurées sur l'image (sol, ciel, eau ; `avoid` sur la mare), `k` pour chaque autocollant, `DETAILS` du tableau limité aux détails qui ont une image.
+6. Tests : `check.js`, `play-check.js --only N`, `layout-check.js`, puis **captures** tablette paysage / portrait / téléphone et rotation en pleine partie (le rendu se juge à l'œil). Envoyer les captures à Alban avant de passer au tableau suivant.
+
 ## Tester (obligatoire avant mise en ligne)
 
 - Ouvrir un tableau précis : `index.html#s=N` (0 à 35) ; forcer une variante : `#s=N&f=1&p=snow&t=2&r=5&a=1` (miroir, ambiance, palier, tirage, mode série).
