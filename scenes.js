@@ -31,6 +31,12 @@ const PAINT_FERME = {dir:'art/ferme',
             pond:{r:[[48,72,83,93]]}},
      hides:[[18,72,'bush','ground'],[45,58,'hay','ground'],[86,64,'bush','ground']]},
   front:{bush:'bush', hay:'haybale'},
+  // échelle naturelle (Alban : « que ça se fonde dans le décor logiquement ») : taille relative de chaque
+  // autocollant (vache = 1), puis perspective dans le moteur. La zone de tape garde au moins minTap (vmin).
+  k:{'🐄':1,'🐴':1.05,'🚜':1.1,'🐖':.8,'🐑':.8,'🐐':.8,'🐕':.7,'🦃':.7,'🦢':.75,'🌻':.85,'🐈':.6,'🐓':.6,'🦆':.6,
+     '🐇':.55,'🐸':.5,'🐥':.45,'🐁':.42,'🥚':.38,'🐦':.5,'🐝':.42,'🦋':.5,'🎈':.6,
+     '🪶':.4,'🌾':.6,'🌿':.6,'🪨':.6,'🌼':.6,'🌱':.4,'🪵':.8,'🧺':.55,'🪣':.5,'🥕':.42,'🌽':.45,'🍀':.5,'🥬':.5,'🧤':.4,'🪷':.6},
+  minTap:7.5,
   spr:{'🐦':'bird','🐝':'bee','🎈':'balloon','🦋':'butterfly','🐄':'cow','🐖':'pig','🐑':'sheep','🐓':'rooster','🐴':'horse',
        '🐥':'chick','🐕':'dog','🐇':'rabbit','🐐':'goat','🚜':'tractor','🥚':'egg','🐈':'cat','🐁':'mouse','🦃':'turkey',
        '🌻':'sunflower','🦆':'duck','🐸':'frog','🦢':'swan',

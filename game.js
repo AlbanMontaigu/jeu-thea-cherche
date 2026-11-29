@@ -222,13 +222,16 @@ function play(i){
     const el = document.createElement('span');
     el.className = 'item'; el.innerHTML = glyph(s, it.e);
     const easy = it.t && s.lvl < 2;
-    const rot = easy ? 0 : +((Math.random()*2-1) * 14).toFixed(1);
-    const mir = Math.random() < (it.t ? (s.lvl >= 2 ? .3 : 0) : .4) ? -1 : 1;
+    // peint : un animal tient debout sur le sol (± 4°, seul ce qui vole penche) et regarde d'un côté ou de l'autre
+    const tilt = s.paint ? (it.z === 'sky' ? 14 : 4) : easy ? 0 : 14;
+    const rot = +((Math.random()*2-1) * tilt).toFixed(1);
+    const mir = Math.random() < (s.paint ? .5 : it.t ? (s.lvl >= 2 ? .3 : 0) : .4) ? -1 : 1;
     // pose de repos : centré sur son point, penché, parfois en miroir (le gigotement y revient)
     gsap.set(el, {xPercent: -50, yPercent: -50, rotation: rot, scaleX: mir});
     // f : taille propre (les cibles faciles et les objets cachés gardent la taille pleine). Tableau peint : une
-    // cible a la même taille que les autres objets, elle ne doit pas se repérer à sa taille (Alban, 29/11/2026)
-    Object.assign(it, {el, found:false, rot, mir, f: easy && !s.paint ? 1 : .8 + Math.random()*.35});
+    // cible a la même taille que les autres objets, elle ne doit pas se repérer à sa taille (Alban, 29/11/2026) ;
+    // l'échelle naturelle (paint.k, perspective) fait le reste, d'où un écart aléatoire plus faible
+    Object.assign(it, {el, found:false, rot, mir, f: s.paint ? .9 + Math.random()*.2 : easy ? 1 : .8 + Math.random()*.35});
     el._it = it;
     return it;
   });
@@ -239,6 +242,12 @@ function play(i){
     targetsEl.appendChild(d); return {el:d, done:false, reserved:false};
   });
   updateCurrent(); armHints();
+}
+/* Perspective d'un tableau peint : dans une zone haute (sol), 0,7 tout au fond → 1,15 tout devant, sur toute
+   la hauteur de la zone (ses rectangles réunis) ; une zone basse (ciel, mare) reste à 1. */
+function depth(zone, y){
+  const y0 = Math.min(...zone.r.map(r => r[2])), y1 = Math.max(...zone.r.map(r => r[3]));
+  return y1 - y0 >= 12 ? .7 + .45 * Math.min(1, Math.max(0, (y - y0) / (y1 - y0))) : 1;
 }
 const paintBg = (W, H) => `${S.paint.dir}/bg-${orient(W, H)}.webp`;
 
@@ -266,10 +275,17 @@ function arrange(W, H){
     const pos = hidden.get(it) || place(s.zones[it.z], W, H, placed, minPx);
     if(!hidden.has(it)) placed.push(pos);
     it.el.style.left = pos.x + '%'; it.el.style.top = pos.y + '%';
-    it.el.style.fontSize = s.size * (hidden.has(it) && !s.paint ? 1 : it.f) + 'vmin';
+    if(s.paint){
+      // échelle naturelle : taille relative de l'autocollant × perspective ; la boîte (zone de tape) ne descend
+      // pas sous minTap, l'image y est réduite (--k, sur l'<img> : GSAP anime la boîte, pas l'image)
+      const vis = s.size * it.f * (s.paint.k[it.e] || 1) * depth(s.zones[it.z], pos.y), box = Math.max(vis, s.paint.minTap);
+      it.el.style.fontSize = box.toFixed(2) + 'vmin';
+      it.el.style.setProperty('--k', (vis / box).toFixed(3));
+    } else it.el.style.fontSize = s.size * (hidden.has(it) ? 1 : it.f) + 'vmin';
     it.x = pos.x; it.y = pos.y;
   });
-  shuffle(live.slice()).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
+  // peint : du fond vers l'avant (ce qui est devant cache ce qui est derrière) ; sinon au hasard
+  (s.paint ? live.slice().sort((a, b) => a.y - b.y) : shuffle(live.slice())).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
   // un objet à trouver n'est jamais entièrement recouvert par un autre (petit écran, palier max) : il passe devant
   for(let pass = 0; pass < 2; pass++)
     live.filter(it => it.t && !touchable(it.el)).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
@@ -336,11 +352,13 @@ function decorate(s, W, H, minPx){
     pos.z = z; dPlaced.push(pos);
     // perspective dans une zone haute : 0,7 au fond → 1,15 devant
     const r = zone.r.find(r => pos.x >= r[0] && pos.x <= r[1] && pos.y >= r[2] && pos.y <= r[3]);
-    const depth = r && r[3] - r[2] >= 12 ? .7 + .45 * (pos.y - r[2]) / (r[3] - r[2]) : 1;
+    const dp = r && r[3] - r[2] >= 12 ? .7 + .45 * (pos.y - r[2]) / (r[3] - r[2]) : 1;
     const el = document.createElement('span');
     el.className = 'deco' + (front ? ' front' : ''); el.innerHTML = glyph(s, e);
     el.style.left = pos.x + '%'; el.style.top = pos.y + '%';
-    el.style.fontSize = (s.size * depth * (front ? .5 + Math.random()*.2 : .6 + Math.random()*.4)).toFixed(2) + 'vmin';
+    el.style.fontSize = (s.paint   // peint : échelle naturelle comme les objets (taille relative × perspective de la zone)
+      ? s.size * depth(zone, pos.y) * (s.paint.k[e] || .5) * (.85 + Math.random()*.25)
+      : s.size * dp * (front ? .5 + Math.random()*.2 : .6 + Math.random()*.4)).toFixed(2) + 'vmin';
     const loose = LOOSE.has(e);
     const rot = +((Math.random()*2-1) * (loose ? 70 : 5)).toFixed(1), mir = Math.random() < (loose ? .5 : .3) ? -1 : 1;
     gsap.set(el, {xPercent: -50, yPercent: -50, rotation: rot, scaleX: mir});
@@ -405,6 +423,7 @@ function flyTo(el, sl){
   const f = document.createElement('span');
   f.className = 'flyer'; f.innerHTML = el.innerHTML;   // emoji ou autocollant peint
   f.style.fontSize = getComputedStyle(el).fontSize;
+  f.style.setProperty('--k', el.style.getPropertyValue('--k') || 1);   // autocollant à l'échelle : il part à sa taille vue
   f.style.left = r.left + 'px'; f.style.top = r.top + 'px';
   $('#fly').appendChild(f); el.remove();
   const dx = (t.left + t.width/2) - (r.left + r.width/2), dy = (t.top + t.height/2) - (r.top + r.height/2);
