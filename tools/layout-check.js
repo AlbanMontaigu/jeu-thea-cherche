@@ -3,7 +3,6 @@
 //  - qu'AUCUN bouton du kit (🌈, plein écran, 🔄) ne flotte : ni sur le tableau, ni sur les cartes du menu ;
 //  - en partie, sur les 36 tableaux (palier max, puis mode « trouve tous les … ») : les boutons du kit
 //    sont DANS la barre du bas, et 🏠 / outils / cases / ▶️ ne se chevauchent pas et restent dans l'écran ;
-//  - 🌈 « armé » (1re tape, il grossit) ne touche ni le tableau ni une case ;
 //  - 🔄 est forcé à apparaître (on fait croire au kit que le serveur a changé).
 // Dépendance de dev : playwright-core + Chrome (partagés dans ~/thea-jeux/node_modules).
 // Dernière ligne : VERDICT: OK|FAIL (exit 1 si FAIL).
@@ -113,19 +112,8 @@ const MEASURE = (mode) => {
         report(label, `tableau ${i} ${force}`, await page.evaluate(MEASURE, 'game'));
       }
     }
-    // 🌈 armé (1re tape : il grossit) sur le tableau qui a le plus de cases
+    // (plus de test « 🌈 armé » : depuis le 29/11/2026 une tape sur 🌈 quitte le jeu, il ne grossit plus)
     await page.evaluate(() => { history.replaceState(null, '', '#t=3&a=1'); play(0); });
-    if (!(await page.$('#tools .tk-home'))) { report(label, '🌈 armé', ['🌈 absent de la barre']); await ctx.close(); continue; }
-    await page.click('#tools .tk-home');
-    await page.waitForTimeout(350);
-    report(label, '🌈 armé', await page.evaluate(() => {
-      const b = document.querySelector('#tools .tk-home').getBoundingClientRect();
-      const hit = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
-      const out = [];
-      if (hit(b, document.querySelector('#scene').getBoundingClientRect())) out.push('🌈 armé touche le tableau');
-      document.querySelectorAll('.slot').forEach((s, k) => { if (hit(b, s.getBoundingClientRect())) out.push('🌈 armé touche la case ' + k); });
-      return out;
-    }));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${w}x${h}-jeu.png`) });
     if (errors.length) report(label, 'erreurs JS', errors);
     await ctx.close();
