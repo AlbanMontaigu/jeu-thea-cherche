@@ -14,43 +14,14 @@ const P = (list, zone) => list.map(e => [e, zone]);
 
 const FERME_POOL = [...P(['🐦','🐝','🎈','🦋'],'sky'), ...P(['🐄','🐖','🐑','🐓','🐴','🐥','🐕','🐇','🐐','🚜','🥚','🐈','🐁','🦃','🌻'],'ground'), ...P(['🦆','🐸','🦢'],'pond')];
 const FERME_ZONES = {sky:{r:[[4,68,7,27]]}, ground:{r:[[4,96,64,94]], avoid:[[68,91,70,88],[86,99,56,72]]}, pond:{r:[[73,86,76,83]]}};
-/* Tableau PEINT (Gemini, 29/11/2026) : un fond par orientation (art/<dir>/bg-l.webp, bg-p.webp), recadré
-   « cover » à l'écran, jamais étiré. Zones et cachettes en % de L'IMAGE (le moteur les ramène à l'écran et
-   les rogne à la partie visible) ; chaque objet et détail est un autocollant peint (spr : emoji → fichier),
-   les cachettes aussi (front : forme → fichier). Rien de ce que l'on cherche n'est peint dans le fond.
-   Sources (planches, consignes) : art-src/<dir>/, gitignoré ; détourage : tools/cutout.py. */
-const PAINT_FERME = {dir:'art/ferme',
-  l:{w:2560, h:1086,
-     zones:{sky:{r:[[33,59,4,14],[76,97,3,7]]},
-            ground:{r:[[4,96,56,96],[16,60,41,49]], avoid:[[62,100,68,100]]},
-            pond:{r:[[65,83,84,95]]}},
-     hides:[[22,88,'bush','ground'],[50,80,'hay','ground'],[90,63,'bush','ground']]},
-  p:{w:1600, h:2385,
-     zones:{sky:{r:[[12,94,3,12]]},
-            ground:{r:[[4,96,51,96],[6,94,37,44]], avoid:[[44,100,76,100]]},
-            pond:{r:[[48,72,83,93]]}},
-     hides:[[18,72,'bush','ground'],[45,58,'hay','ground'],[86,64,'bush','ground']]},
-  front:{bush:'bush', hay:'haybale'},
-  // échelle naturelle (Alban : « que ça se fonde dans le décor logiquement ») : taille relative de chaque
-  // autocollant (vache = 1), puis perspective dans le moteur. La zone de tape garde au moins minTap (vmin).
-  k:{'🐄':1,'🐴':1.05,'🚜':1.1,'🐖':.8,'🐑':.8,'🐐':.8,'🐕':.7,'🦃':.7,'🦢':.75,'🌻':.85,'🐈':.6,'🐓':.6,'🦆':.6,
-     '🐇':.55,'🐸':.5,'🐥':.45,'🐁':.42,'🥚':.38,'🐦':.5,'🐝':.42,'🦋':.5,'🎈':.6,
-     '🪶':.4,'🌾':.6,'🌿':.6,'🪨':.6,'🌼':.6,'🌱':.4,'🪵':.8,'🧺':.55,'🪣':.5,'🥕':.42,'🌽':.45,'🍀':.5,'🥬':.5,'🧤':.4,'🪷':.6},
-  minTap:7.5,
-  spr:{'🐦':'bird','🐝':'bee','🎈':'balloon','🦋':'butterfly','🐄':'cow','🐖':'pig','🐑':'sheep','🐓':'rooster','🐴':'horse',
-       '🐥':'chick','🐕':'dog','🐇':'rabbit','🐐':'goat','🚜':'tractor','🥚':'egg','🐈':'cat','🐁':'mouse','🦃':'turkey',
-       '🌻':'sunflower','🦆':'duck','🐸':'frog','🦢':'swan',
-       '🪶':'feather','🍃':'leaf','🌾':'wheat','🌿':'fern','🪨':'rock','🌼':'daisies','🌱':'sprout','🪵':'log','🧺':'basket',
-       '🪣':'bucket','🥕':'carrot','🌽':'corn','🍀':'clover','🥬':'lettuce','🧤':'glove','🪷':'lilypad'}};
 const FORET_ZONES = {up:{r:[[16,26,14,40],[80,90,14,38],[32,70,8,30]]}, ground:{r:[[4,96,64,95]]}};
 const MER_ZONES = {water:{r:[[4,96,8,72]]}, bottom:{r:[[4,96,85,95]]}};
 const MER_HIDES = [[14,90,'rock','bottom'],[52,92,'rock','bottom'],[86,89,'rock','bottom']];
 
 const SCENES = [
   /* ---------------- niveau 1 ---------------- */
-  // peint : pas d'ambiances (le fond est une image) ; zones/cachettes = celles de l'image paysage (contrôles hors navigateur)
-  {key:'ferme', icon:'🐄', lvl:1, decor:p => DECOR.ferme(p), pal:PAL.day, paint:PAINT_FERME,
-   hides:PAINT_FERME.l.hides, zones:PAINT_FERME.l.zones, pool:FERME_POOL},
+  {key:'ferme', icon:'🐄', lvl:1, decor:p => DECOR.ferme(p), pal:PAL.day, pals:['day','sunset','autumn','snow'],
+   hides:[[30,83,'bush','ground'],[56,92,'bush','ground'],[94,90,'bush','ground']], zones:FERME_ZONES, pool:FERME_POOL},
   {key:'jardin', icon:'🌷', lvl:1, decor:p => DECOR.jardin(p), pal:PAL.day, pals:['day','sunset','autumn'],
    hides:[[12,72,'bush','ground'],[64,92,'bush','ground'],[90,74,'bush','ground']],
    zones:{sky:{r:[[4,72,6,32]]}, tree:{r:[[76,90,13,31]]}, ground:{r:[[4,96,58,95]]}},
@@ -192,10 +163,9 @@ const SCENES = [
    ===================================================================== */
 const D_FERME = [...P(['🪶','🍃'],'sky'), ...P(['🌾','🌿','🪨','🌼','🌱','🪵','🧺','🪣','🍂','🌸','🥕','🌽','🍀','🌾','🌿','🌼','🪨','🥬','🧤'],'ground'), ...P(['🪷','🌿','🍃'],'pond')];
 const D_JARDIN = [...P(['🍃','🪶'],'sky'), ...P(['🍃','🍎','🪺','🌸'],'tree'), ...P(['🌼','🌸','🌱','🌿','🪨','🍀','🌹','🪣','🧺','🍂','🥬','🌼','🌿','🌹','🪵','🌱'],'ground')];
-const D_FORET = [...P(['🍃','🌿'],'up'), ...P(['🪺','🍃','🌿'],'branch'), ...P(['🌿','🌱','🪨','🍀','🌾','🌲','🫐','🌼','🪶','🌿','🌱','🪨','🌾'],'ground')];
+const D_FORET = [...P(['🍃','🍃'],'up'), ...P(['🪺','🍃','🪺'],'branch'), ...P(['🌿','🌱','🪨','🍀','🌾','🌲','🫐','🌼','🪶','🌿','🌱','🪨','🌾'],'ground')];
 const D_MER = [...P(['🫧','🫧'],'water'), ...P(['🪨','🪸','🌿','🫧','🦪','🪸','🌿','🪨'],'bottom')];
 const DETAILS = {
-  // peint : seulement des détails qui ont leur autocollant (PAINT_FERME.spr), le fond est déjà fourni
   'ferme': [...P(['🪶'],'sky'), ...P(['🌾','🌿','🪨','🌼','🌱','🪵','🧺','🪣','🥕','🌽','🍀','🥬','🧤','🌾','🌼','🪨','🍀'],'ground'), ...P(['🪷','🪷'],'pond')],
   'ferme-soir': D_FERME,
   'ferme-neige': [...P(['🪶','❄️'],'sky'), ...P(['🪨','🪵','❄️','🧺','🪣','🌾','🌲','🧣','🥕'],'ground'), ...P(['🧊','❄️'],'pond')],
@@ -211,13 +181,13 @@ const DETAILS = {
   'mare': [...P(['🍃','🪶'],'sky'), ...P(['🪷','🍃','🫧','🪷','🍂'],'water'), ...P(['🌿','🌾','🪨','🌼','🪵','🌱','🍀','🌾','🌿'],'bank')],
   'piquenique': [...P(['🍃','🪶'],'sky'), ...P(['🍴','🥄','🧂','🫐','🥕','🍒','🥒','🧻'],'cloth'), ...P(['🌿','🌸','🌱','🍀','🪨','🍂','🌾','🌷'],'grass')],
   'noel': [...P(['✨','❄️','🌟','💫'],'tree'), ...P(['🎄','🪵','📚','🫖','🌰','🥨'],'shelf'), ...P(['🧣','🧶','🪵','📦','🎲','✨'],'floor')],
-  'verger': [...P(['🍂','🌸','🍎','🍏','🌿','🪺'],'canopy'), ...P(['🪶','🌸'],'sky'), ...P(['🍎','🍏','🌿','🍂','🧺','🪣','🪨','🌱','🍀','🪜'],'ground')],
+  'verger': [...P(['🍂','🌸','🍎','🍏','🌸','🪺'],'canopy'), ...P(['🪶','🌸'],'sky'), ...P(['🍎','🍏','🌿','🍂','🧺','🪣','🪨','🌱','🍀','🪜'],'ground')],
   'cuisine': [...P(['🫙','🧈','🍶','🥤'],'shelf1'), ...P(['🫙','☕','🧃','🍽️'],'shelf2'), ...P(['🍴','🍋','🍊','🧅','🫐','🍅','🥒','🍏','🥜','🧈'],'table')],
   'foret': D_FORET,
-  'foret-automne': [...P(['🍃','🌿'],'up'), ...P(['🪺','🍃'],'branch'), ...P(['🌿','🪨','🌾','🌲','🫐','🍐','🌱','🪶','🍀','🪨','🍐','🌾'],'ground')],
+  'foret-automne': [...P(['🍃','🍃'],'up'), ...P(['🪺','🍃'],'branch'), ...P(['🌿','🪨','🌾','🌲','🫐','🍐','🌱','🪶','🍀','🪨','🍐','🌾'],'ground')],
   'foret-nuit': [...P(['🍃','✨'],'up'), ...P(['🪺','🍃'],'branch'), ...P(['🌿','🪨','🍂','🌾','🌲','🫐','🍀','✨','🪶','🪨','🌿'],'ground')],
-  'banquise': [...P(['🧊','🪨','🐾','🧤','🎣','🧊','🐾'],'ice'), ...P(['🧊','🫧','🌊'],'sea'), ...P(['🪶'],'sky')],
-  'jungle': [...P(['🍃','🌿','🌺','🥥','🥭','🌸'],'canopy'), ...P(['🌿','🌺','🪨','🌱','🍂','🥭','🪵','🍀'],'ground'), ...P(['🪷','🫧','🍃','🌿'],'river')],
+  'banquise': [...P(['🧊','🪨','🐾','🧤','🎣','🧊','🐾'],'ice'), ...P(['🧊','🫧','🌊'],'sea')],   // pas de plumes : le ciel en serait rempli
+  'jungle': [...P(['🍃','🌺','🌺','🥥','🥭','🌸'],'canopy'), ...P(['🌿','🌺','🪨','🌱','🍂','🥭','🪵','🍀'],'ground'), ...P(['🪷','🫧','🍃','🌿'],'river')],
   'ville': [...P(['🌸','📚','🌻','🕯️','🌼'],'win'), ...P(['🗑️','🪧','🌿','🍂','🧃','📰'],'walk'), ...P(['🚧','🍂','🛞','💧'],'road')],
   'marche': [...P(['🍏','🍒','🥬','🧅','🫐','🥒','🍑','🍈','🥝','🫑','🥜'],'stall'), ...P(['📦','🪣','🍂','🥬','🍏','🌿','🧃','🪵'],'ground')],
   'desert': [...P(['🪶'],'sky'), ...P(['🪨','🌾','🦴','🐾','🪵','🌿','🥀','🐚'],'ground'), ...P(['🌿','🪷','🫧'],'water')],
@@ -225,9 +195,9 @@ const DETAILS = {
   'gare': [...P(['🪶'],'sky'), ...P(['📚','🌸','🧃','🍎'],'win'), ...P(['🗑️','🪧','🧃','🍂','🥤','🧣','📦','🌿','💼'],'platform')],
   'chambre': [...P(['🪴','🕯️','🎲','📕','🪆','🧮'],'shelf'), ...P(['🌙','⭐','🎀','💤'],'bed'), ...P(['🎲','🧶','🪆','📕','🧱','🛼','🎾','🧢','🩰'],'floor')],
   'espace': [...P(['✨','⭐','💫','🌑','🌕','🌠'],'sky'), ...P(['🪨','🌑','🔩','✨'],'surface')],
-  'montagne': [...P(['🪶'],'sky'), ...P(['🌲','🪨','🧊','🐾','🪵','🧶','🍂','🌲','🪨','🐾'],'slope')],
+  'montagne': [...P(['🌲','🪨','🧊','🐾','🪵','🧶','🍂','🌲','🪨','🐾'],'slope')],
   'classe': [...P(['🖊️','📎','📕','📘','🖌️','🧷','🍐','📌'],'desk'), ...P(['📕','📘','🧩','🎲','🪀','🪆'],'shelf'), ...P(['📌','🧷','📎'],'ledge'), ...P(['🧩','📦','🧢','🧦','🎲','🪀'],'floor')],
-  'chateau': [...P(['🪶','🍃'],'sky'), ...P(['🚩','🕯️','🪨','🌿'],'wall'), ...P(['🪷','🌿','🫧','🍃'],'moat'), ...P(['🌷','🌿','🪨','🌼','🍂','🪵','🌱','🍀'],'ground')],
+  'chateau': [...P(['🪶','🍃'],'sky'), ...P(['🚩','🕯️','🪨','🚩'],'wall'), ...P(['🪷','🌿','🫧','🍃'],'moat'), ...P(['🌷','🌿','🪨','🌼','🍂','🪵','🌱','🍀'],'ground')],
   'ciel': P(['☁️','✨','💫','🍃','🪶','☁️'],'sky'),
   'dinos': [...P(['🪶'],'sky'), ...P(['🌿','🪨','🌴','🌱','🍂','🪵','🌾','🐾','🌿','🪨','🌱'],'ground'), ...P(['🪷','🫧','🌿'],'lake')],
   'cirque': [...P(['✨','🎊','🎉','🌟','💫'],'air'), ...P(['🧃','🧢','🍬','🥤','🎟️','🍦'],'stands'), ...P(['🎪','🪀','🎀','🎯','✨'],'ring')],
@@ -236,3 +206,16 @@ const DETAILS = {
 /* Zones propres aux détails (en plus des zones des objets) : là où un nid ou une feuille tient vraiment. */
 const FORET_DZ = {branch:{r:[[14,25,16,28],[80,89,17,37]]}};
 const DZONES = {'foret': FORET_DZ, 'foret-automne': FORET_DZ, 'foret-nuit': FORET_DZ};
+
+/* Tableaux PEINTS (Gemini, 29-30/11/2026, CLAUDE.md « Tableaux peints ») : un tableau qui a son art/<clé>/paint.json
+   (rassemblé dans sprites.js, PAINT) remplace son décor SVG par deux images (paysage / portrait, recadrées sans
+   déformation) ; zones et cachettes viennent du paint.json (en % de l'image), objets, détails et cachettes sont des
+   autocollants peints communs (art/spr, SPR). Pas d'ambiances : le fond est une image. Le décor SVG reste le repli
+   (et sert aux contrôles hors navigateur). Un paint.json peut corriger quelques tailles (« k ») pour son tableau :
+   jouets de la salle de bain ou de la chambre (baleine, bateaux, voiture), figurines, avion lointain, dinosaures. */
+SCENES.forEach(s => {
+  const p = typeof PAINT !== 'undefined' && PAINT[s.key];
+  if(!p) return;
+  s.paint = Object.assign({dir: 'art/' + s.key, spr: SPR, front: SPRFRONT, minTap: 7.5}, p, {k: Object.assign({}, SPRK, p.k)});
+  s.zones = p.l.zones; s.hides = p.l.hides; delete s.pals;
+});

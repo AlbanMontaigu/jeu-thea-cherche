@@ -13,7 +13,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 - `index.html` : la page, charge les scripts dans l'ordre (FRAMEWORK § 5).
 - `vendor/` : gsap, MotionPathPlugin (3.15.1), confetti (1.9.4). Jamais ouvert.
 - `thea-kit.js` : copie du kit commun, ne pas modifier ici. Les boutons sont rangés dans la barre du jeu via `TheaKit.dock()`.
-- `art/<tableau>/` : **tableaux peints** (Gemini) — `bg-l.webp` / `bg-p.webp` (fond paysage 21:9 / portrait 2:3) + un autocollant `.webp` détouré par objet, détail et cachette. Description dans `scenes.js` (`PAINT_FERME` : zones et cachettes en % de l'image, emoji → fichier). Seul `ferme` (n° 0) est peint au 29/11/2026, à valider par Alban avant les autres.
+- `art/<tableau>/` : **tableaux peints** (Gemini) — `bg-l.webp` / `bg-p.webp` (fond paysage 21:9 / portrait 2:3), `thumb.webp` (miniature du menu), `paint.json` (zones et cachettes en % de l'image, par orientation ; `k` facultatif : tailles propres au tableau, ex. jouets de la salle de bain). `art/spr/` : bibliothèque commune des autocollants (objets, détails, cachettes), catalogue `tools/sprites.tsv`, génération `tools/sprites.py` qui écrit `sprites.js` (SPR, SPRK, SPRFRONT, PAINT). Les 36 tableaux sont peints depuis le 30/11/2026 (le décor SVG reste le repli et sert à `check.js`).
 - `art-src/` (gitignoré) : planches et consignes Gemini d'origine. `tools/gemini-img.py` (génération, clé dans `~/.openclaw/secrets/`, réponse coupée par le proxy du sandbox → hors sandbox), `tools/cutout.py` (détourage d'une planche en autocollants).
 - `tools/` : les tests. `docs/FRAMEWORK.md` : copie synchronisée du framework.
 
@@ -28,7 +28,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 
 ## Tableaux peints (Gemini) — règles d'Alban et recette
 
-Validé par Alban le 29/11/2026 sur la ferme (n° 0) : « très détaillé comme un vrai cherche et trouve ». Les autres tableaux suivront la même recette, un par un, après son accord.
+Validé par Alban le 29/11/2026 sur la ferme (n° 0) : « très détaillé comme un vrai cherche et trouve ». Les 35 autres ont suivi la même recette le 30/11/2026 (à valider par Alban sur la tablette).
 
 ### Règles (Alban, non négociables)
 - **Fond très détaillé**, rempli bord à bord de petites choses comme une page de vrai livre cherche-et-trouve ; seul le ciel reste dégagé. Fond **statique** (image) : pas d'ambiances (`pals`), pas d'animation.
@@ -46,7 +46,7 @@ Validé par Alban le 29/11/2026 sur la ferme (n° 0) : « très détaillé comme
 - Aucun objet coupé par le bord : `paintMap` garde une marge d'un demi-objet.
 
 ### Moteur (game.js)
-- `paint` dans la scène (`scenes.js`, ex. `PAINT_FERME`) : `dir`, `l`/`p` (`w`, `h`, `zones`, `hides` **en % de l'image**), `front` (forme de cachette → image), `spr` (emoji → image), `k` (taille relative), `minTap`. `zones`/`hides` de la scène = celles de `l` (pour `check.js`).
+- `paint` dans la scène (posé en fin de `scenes.js` depuis `PAINT[clé]` = `art/<clé>/paint.json`) : `dir`, `l`/`p` (`w`, `h`, `zones`, `hides` **en % de l'image**), `front` (forme de cachette → image), `spr` (emoji → image), `k` (taille relative), `minTap`. `zones`/`hides` de la scène = celles de `l` (pour `check.js`).
 - `paintMap` : image → % de la scène (recadrage cover, zones rognées à la partie visible). `geom` : zones + miroir, recalculé à chaque `resize`. `arrange` : cachettes, objets restants et fouillis (au début et après `resize`). `glyph` : emoji ou `<img>`. `depth` : perspective.
 - Images servies hors Dockerfile : `deploy.py` les ajoute par `ADD` depuis GitHub (dépôt public) au commit HEAD, somme sha256 → **committer ET pousser `art/` avant `deploy.py`** (il refuse sinon).
 

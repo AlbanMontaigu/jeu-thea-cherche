@@ -34,7 +34,7 @@ function art(i, v = {}){
   const k = i + '|' + (v.pal || '') + '|' + (v.seed || 0);
   if(!ART[k]){
     const s = SCENES[i];
-    if(s.paint) return ART[k] = {src: s.paint.dir + '/bg-l.webp', anim: ''};   // tableau peint : la miniature = l'image paysage
+    if(s.paint) return ART[k] = {src: s.paint.dir + '/thumb.webp', anim: ''};   // tableau peint : miniature de l'image paysage
     SEED_OFS = v.seed || 0;
     const d = s.decor(v.pal ? PAL[v.pal] : s.pal);
     SEED_OFS = 0;
@@ -51,7 +51,7 @@ const cfg = s => Object.assign({}, LEVELS[s.lvl], s);
 const orient = (W, H) => W >= H ? 'l' : 'p';
 function glyph(s, e){
   const f = s.paint && s.paint.spr[e];
-  return f ? `<img src="${s.paint.dir}/${f}.webp" alt="" draggable="false">` : e;
+  return f ? `<img src="art/spr/${f}.webp" alt="" draggable="false">` : e;   // bibliothèque commune
 }
 // m : marge en px gardée au bord de la scène (un objet est centré sur son point : sans elle il dépasse du cadre)
 function paintMap(paint, W, H, m){
@@ -99,7 +99,8 @@ function geom(c, s, v, W, H){
   c.zones = {};
   for(const [k, z] of Object.entries(src.zones)) c.zones[k] = {r: z.r.map(fr), avoid: z.avoid && z.avoid.map(fr)};
   c.dzones = {};   // zones propres aux détails du décor (branches, fond de l'eau…), en miroir aussi
-  for(const [k, z] of Object.entries(s.dzones || DZONES[s.key] || {})) c.dzones[k] = {r: z.r.map(fr)};
+  // peint : tout est dans paint.json
+  for(const [k, z] of Object.entries(s.paint ? {} : s.dzones || DZONES[s.key] || {})) c.dzones[k] = {r: z.r.map(fr)};
   c.hides = (src.hides || []).map(h => [Math.min(94, Math.max(6, F(h[0]) + (v.seed ? Math.random()*8 - 4 : 0))), h[1], h[2], h[3]]);
 }
 function setup(s, v, W, H){
@@ -249,6 +250,12 @@ function depth(zone, y){
   const y0 = Math.min(...zone.r.map(r => r[2])), y1 = Math.max(...zone.r.map(r => r[3]));
   return y1 - y0 >= 12 ? .7 + .45 * Math.min(1, Math.max(0, (y - y0) / (y1 - y0))) : 1;
 }
+/* Taille relative d'un autocollant dans SON tableau : le plus grand objet du pool vaut 1 (une cuisine n'est pas
+   minuscule parce qu'une vache serait plus grande) ; jamais sous 0,4 (un objet reste lisible, la tape a minTap). */
+function kOf(s, e){
+  if(!s.kmax) s.kmax = Math.max(...s.pool.map(p => s.paint.k[p[0]] || .5));
+  return Math.max(.4, Math.min(1.1, (s.paint.k[e] || .5) / s.kmax));
+}
 const paintBg = (W, H) => `${S.paint.dir}/bg-${orient(W, H)}.webp`;
 
 /* Place les objets pas encore trouvés, les cachettes et le fouillis dans la scène (W×H px). Appelé au début de
@@ -268,7 +275,7 @@ function arrange(W, H){
   });
   // premier plan des cachettes : SVG du décor, ou autocollant peint dont le haut passe juste sous le centre de l'objet
   $('#frontwrap').innerHTML = !s.hides.length ? '' : !s.paint ? front(s.hides, s.pal) :
-    s.hides.map(h => `<img class="hide" alt="" src="${s.paint.dir}/${s.paint.front[h[2]]}.webp" ` +
+    s.hides.map(h => `<img class="hide" alt="" src="art/spr/${s.paint.front[h[2]]}.webp" ` +
       `style="left:${h[0]}%;top:calc(${h[1] - 4}% + ${(s.size * .1).toFixed(2)}vmin);height:${(s.size * 1.6).toFixed(2)}vmin">`).join('');
   hidden.forEach(p => placed.push(p));
   live.forEach(it => {   // les cibles d'abord : elles ont les meilleures places
@@ -278,7 +285,7 @@ function arrange(W, H){
     if(s.paint){
       // échelle naturelle : taille relative de l'autocollant × perspective ; la boîte (zone de tape) ne descend
       // pas sous minTap, l'image y est réduite (--k, sur l'<img> : GSAP anime la boîte, pas l'image)
-      const vis = s.size * it.f * (s.paint.k[it.e] || 1) * depth(s.zones[it.z], pos.y), box = Math.max(vis, s.paint.minTap);
+      const vis = s.size * it.f * kOf(s, it.e) * depth(s.zones[it.z], pos.y), box = Math.max(vis, s.paint.minTap);
       it.el.style.fontSize = box.toFixed(2) + 'vmin';
       it.el.style.setProperty('--k', (vis / box).toFixed(3));
     } else it.el.style.fontSize = s.size * (hidden.has(it) ? 1 : it.f) + 'vmin';
@@ -329,7 +336,7 @@ function decorate(s, W, H, minPx){
   for(const [k, z] of Object.entries(zones))
     room[k] = Math.floor(z.r.reduce((a, r) => a + ((r[1]-r[0])/100*W + sz) * ((r[3]-r[2])/100*H + sz), 0) / (sz*sz))
       - items.filter(it => it.z === k).length;
-  let det = (DETAILS[s.key] || []).filter(e => zones[e[1]]);
+  let det = (DETAILS[s.key] || []).filter(e => zones[e[1]] && e[0] !== s.all);   // jamais un leurre de ce qu'on cherche
   const clear = p => items.every(it => Math.hypot((p.x-it.x)/100*W, (p.y-it.y)/100*H) >= sz * .55);
   for(let k = 0; k < s.det; k++){
     det = det.filter(e => room[e[1]] > 0);
@@ -357,7 +364,7 @@ function decorate(s, W, H, minPx){
     el.className = 'deco' + (front ? ' front' : ''); el.innerHTML = glyph(s, e);
     el.style.left = pos.x + '%'; el.style.top = pos.y + '%';
     el.style.fontSize = (s.paint   // peint : échelle naturelle comme les objets (taille relative × perspective de la zone)
-      ? s.size * depth(zone, pos.y) * (s.paint.k[e] || .5) * (.85 + Math.random()*.25)
+      ? s.size * depth(zone, pos.y) * kOf(s, e) * (.85 + Math.random()*.25)
       : s.size * dp * (front ? .5 + Math.random()*.2 : .6 + Math.random()*.4)).toFixed(2) + 'vmin';
     const loose = LOOSE.has(e);
     const rot = +((Math.random()*2-1) * (loose ? 70 : 5)).toFixed(1), mir = Math.random() < (loose ? .5 : .3) ? -1 : 1;

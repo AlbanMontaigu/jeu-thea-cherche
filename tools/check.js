@@ -5,7 +5,7 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const dir = path.join(__dirname, '..');
 const ctx = {console};
 vm.createContext(ctx);
-const src = ['decor.js', 'decor2.js', 'scenes.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+const src = ['decor.js', 'decor2.js', 'sprites.js', 'scenes.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 vm.runInContext(src + '\nthis.SCENES=SCENES;this.front=front;this.LEVELS=LEVELS;this.PAL=PAL;this.FRONT=FRONT;this.DETAILS=DETAILS;this.DZONES=DZONES;this.setSeed=v=>{SEED_OFS=v;};', ctx);
 let bad = 0;
 const keys = new Set();
@@ -21,17 +21,17 @@ ctx.SCENES.forEach((s, i) => {
     (s.hides || []).forEach(h => { zonesUsed.add(h[3]); if (!ctx.FRONT[h[2]] && !(s.paint && s.paint.front[h[2]])) issues.push('cachette inconnue ' + h[2]); });
     // tableau peint : les deux orientations ont les mêmes zones, valides ; chaque objet, détail et cachette a son image
     if (s.paint) {
-      const has = f => fs.existsSync(path.join(dir, s.paint.dir, f + '.webp'));
+      const has = f => fs.existsSync(path.join(dir, 'art', 'spr', f + '.webp')), hasBg = f => fs.existsSync(path.join(dir, s.paint.dir, f + '.webp'));
       for (const o of ['l', 'p']) {
         const P = s.paint[o];
-        if (!P || !has('bg-' + o)) { issues.push('fond peint ' + o + ' absent'); continue; }
+        if (!P || !hasBg('bg-' + o) || !hasBg('thumb')) { issues.push('fond peint ' + o + ' absent'); continue; }
         for (const z of zonesUsed) if (!P.zones[z]) issues.push(`zone ${z} absente (${o})`);
         for (const [k, z] of Object.entries(P.zones)) for (const r of z.r) if (r.length !== 4 || r.some(n => n < 0 || n > 100 || isNaN(n)) || r[0] >= r[1] || r[2] > r[3]) issues.push(`zone ${k} invalide (${o})`);
         for (const h of P.hides) { if (!s.paint.front[h[2]]) issues.push('cachette peinte inconnue ' + h[2]); if (!P.zones[h[3]]) issues.push('cachette hors zone ' + h[3]); }
       }
-      const want = [...s.pool, ...(ctx.DETAILS[s.key] || [])].map(p => p[0]);
+      const want = [...s.pool, ...(ctx.DETAILS[s.key] || [])].map(p => p[0]).concat(s.all ? [s.all] : []);
       for (const e of want) if (!s.paint.spr[e] || !has(s.paint.spr[e])) issues.push('autocollant manquant ' + e);
-      for (const f of Object.values(s.paint.front)) if (!has(f)) issues.push('cachette sans image ' + f);
+      for (const o of ['l', 'p']) for (const h of (s.paint[o] || {}).hides || []) if (!has(s.paint.front[h[2]])) issues.push('cachette sans image ' + h[2]);
     }
     const missing = [...zonesUsed].filter(z => !s.zones[z]);
     for (const [k, z] of Object.entries(s.zones)) for (const r of z.r) if (r.length !== 4 || r.some(n => n < 0 || n > 100 || isNaN(n)) || r[0] >= r[1] || r[2] > r[3]) issues.push('zone ' + k + ' invalide ' + JSON.stringify(r));
@@ -47,6 +47,8 @@ ctx.SCENES.forEach((s, i) => {
     if (!det || det.length < 4) issues.push('détails du décor absents');
     else for (const [e, z] of det) {
       if (!s.zones[z] && !(ctx.DZONES[s.key] || {})[z]) issues.push('détail ' + e + ' : zone inconnue ' + z);
+      // peint : DZONES ignoré, chaque zone de détail est dans paint.json, dans les deux orientations
+      if (s.paint) for (const o of ['l', 'p']) if (s.paint[o] && !s.paint[o].zones[z]) issues.push(`détail ${e} : zone ${z} absente (${o})`);
       if (poolE.has(e)) issues.push('détail ' + e + ' = objet du tableau');
       if (U15.test(e)) issues.push('détail ' + e + ' : emoji trop récent');
     }
