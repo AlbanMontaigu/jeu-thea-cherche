@@ -1,0 +1,367 @@
+# Autocollants peints (art/spr/<nom>.webp) : emoji, nom de fichier, taille relative réelle (vache = 1 ; le moteur
+# ramène chaque tableau à son plus grand objet), description pour Gemini. Les « h-… » sont les cachettes (premier plan).
+# Généré en planches par tools/sprites.py ; ne pas renommer un fichier sans régénérer sprites.js.
+🐦	bird	.45	a small blue bird flying
+🐝	bee	.35	a bee flying
+🎈	balloon	.55	a red balloon with a string
+🦋	butterfly	.42	a colorful butterfly with open wings
+🐄	cow	1	a black and white cow
+🐖	pig	.8	a pink pig
+🐑	sheep	.8	a fluffy sheep
+🐓	rooster	.55	a rooster
+🐴	horse	1.05	a brown horse
+🐥	chick	.4	a yellow chick
+🐕	dog	.7	a beagle dog
+🐇	rabbit	.5	a grey rabbit
+🐐	goat	.8	a white goat
+🚜	tractor	1.1	a small red farm tractor
+🥚	egg	.35	a single white egg
+🐈	cat	.55	an orange tabby cat
+🐁	mouse	.38	a little grey mouse
+🦃	turkey	.65	a turkey
+🌻	sunflower	.8	a sunflower with stem and leaves
+🦆	duck	.55	a white duck
+🐸	frog	.42	a green frog sitting
+🦢	swan	.75	a white swan swimming (body only)
+🪶	feather	.35	a brown feather
+🌾	wheat	.55	a wheat sheaf
+🌿	fern	.55	a fern frond
+🪨	rock	.55	a grey rock
+🌼	daisies	.55	a clump of white daisies
+🌱	sprout	.38	a small green sprout in soil
+🪵	log	.75	a short log
+🧺	basket	.5	a wicker basket
+🪣	bucket	.45	a metal bucket
+🥕	carrot	.38	a carrot
+🌽	corn	.4	a corn cob
+🍀	clover	.42	a clump of clover
+🥬	lettuce	.45	a lettuce
+🧤	glove	.35	a garden glove
+🪷	lilypad	.55	a green lily pad with a pink water lily
+🐞	ladybug	.3	a red ladybug
+🐿️	squirrel	.45	a red squirrel with a bushy tail
+🦉	owl	.5	a brown owl perched
+🌷	tulip	.45	a red tulip with leaves
+🐌	snail	.35	a snail with a spiral shell
+🐛	caterpillar	.35	a green caterpillar
+🍄	mushroom	.38	a red mushroom with white dots
+🍓	strawberry	.3	a strawberry
+🦔	hedgehog	.42	a hedgehog
+🐜	ant	.3	an ant
+🪴	pottedplant	.5	a potted plant in a terracotta pot
+🍃	leaf	.35	a green oak leaf
+🍎	apple	.32	a red apple
+🪺	nest	.4	a bird nest with blue eggs
+🌸	blossom	.35	a pink cherry blossom flower
+🌹	rose	.4	a red rose with stem
+🍂	autumnleaf	.35	an orange autumn leaf
+🐠	tropicalfish	.45	an orange and white tropical fish
+🐟	fish	.45	a blue fish
+🐡	pufferfish	.45	a round pufferfish
+🐙	octopus	.7	a pink octopus
+🦑	squid	.75	a squid
+🐬	dolphin	1	a grey dolphin
+🦈	shark	1.1	a grey shark
+🐢	turtle	.6	a sea turtle
+🐳	whale	1.15	a blue spouting whale
+🦭	seal	.85	a grey seal
+🐋	bluewhale	1.15	a big blue whale
+🦀	crab	.4	a red crab
+🐚	shell	.32	a spiral seashell
+🦞	lobster	.5	a red lobster
+⭐	starfish	.38	an orange starfish
+🦐	shrimp	.35	a pink shrimp
+🫧	bubbles	.35	a cluster of transparent bubbles
+🪸	coral	.55	a pink coral branch
+🦪	oyster	.35	an open oyster with a pearl
+🪁	kite	.55	a colorful diamond kite with a tail
+🦅	eagle	.75	an eagle flying with spread wings
+⛵	sailboat	1.1	a small sailboat
+🚤	speedboat	1.05	a small red speedboat
+🏄	surfer	.9	a child surfing on a surfboard
+🏐	volleyball	.38	a beach ball
+🍦	icecream	.35	an ice cream cone
+🕶️	sunglasses	.32	a pair of sunglasses
+🩴	flipflop	.32	a flip-flop sandal
+🧢	cap	.35	a blue baseball cap
+🍉	watermelon	.45	a slice of watermelon
+🦩	flamingo	.8	a pink flamingo
+🌊	wave	.6	a small curling sea wave
+🥤	cup	.35	a paper cup with a straw
+🩳	shorts	.4	a pair of swim shorts
+👙	swimsuit	.4	a bikini swimsuit
+🧴	lotion	.35	a bottle of lotion
+🥥	coconut	.38	a coconut
+🧃	juicebox	.32	a juice box with a straw
+⚽	football	.4	a football (soccer ball)
+🛴	scooter	.7	a kick scooter
+🚲	bicycle	.85	a red bicycle
+🧒	child	.8	a young child walking
+👶	baby	.5	a baby sitting
+🛹	skateboard	.55	a skateboard
+🏀	basketball	.4	a basketball
+🦖	trex	.6	a green toy T-rex dinosaur
+🎾	tennisball	.3	a tennis ball
+🧽	sponge	.3	a yellow sponge
+🪥	toothbrush	.3	a toothbrush
+🧼	soap	.3	a bar of soap with bubbles
+🧦	sock	.35	a striped sock
+🧸	teddy	.5	a brown teddy bear
+👕	tshirt	.5	a t-shirt
+🧻	toiletpaper	.35	a roll of toilet paper
+🪒	razor	.3	a razor
+🧷	safetypin	.25	a safety pin
+💧	drop	.25	a blue water drop
+🫙	jar	.35	an empty glass jar
+🩲	briefs	.35	a pair of children's underpants
+👚	blouse	.5	a girl's blouse
+🧹	broom	.7	a broom
+🥿	slipper	.35	a flat shoe
+🦜	parrot	.5	a colorful parrot
+🦁	lion	1	a lion
+🐘	elephant	1.2	an elephant
+🦒	giraffe	1.2	a giraffe
+🦓	zebra	1	a zebra
+🦏	rhino	1.1	a rhinoceros
+🐆	leopard	.9	a leopard
+🐒	monkey	.6	a monkey
+🐃	buffalo	1.05	a water buffalo
+🐪	camel	1.1	a one-humped camel
+🐗	boar	.8	a wild boar
+🦛	hippo	1.1	a hippopotamus
+🐊	crocodile	1	a crocodile
+🌵	cactus	.7	a green cactus
+🦴	bone	.35	a bone
+🍅	tomato	.35	a red tomato
+🥒	cucumber	.38	a cucumber
+🎃	pumpkin	.5	an orange pumpkin
+🥔	potato	.32	a potato
+🧅	onion	.32	an onion
+🫑	pepper	.35	a green bell pepper
+🪱	worm	.3	a pink earthworm
+🥦	broccoli	.38	a broccoli
+🍆	eggplant	.38	an eggplant
+🕊️	dove	.45	a white dove flying
+🦫	beaver	.6	a beaver
+🛶	canoe	1.05	a wooden canoe
+🦦	otter	.6	an otter
+🎣	fishingrod	.6	a fishing rod
+🦊	fox	.65	a red fox
+🥪	sandwich	.35	a sandwich
+🍌	banana	.35	a banana
+🥐	croissant	.35	a croissant
+🧁	cupcake	.35	a cupcake
+🍇	grapes	.35	a bunch of purple grapes
+🍪	cookie	.3	a chocolate chip cookie
+🧀	cheese	.38	a wedge of cheese
+🥨	pretzel	.35	a pretzel
+🍰	cakeslice	.38	a slice of strawberry cake
+🍴	cutlery	.32	a fork and knife
+🥄	spoon	.3	a spoon
+🧂	salt	.3	a salt shaker
+🫐	blueberries	.3	a few blueberries
+🍒	cherries	.3	a pair of cherries
+🔔	bell	.35	a golden bell with a bow
+🍭	lollipop	.35	a swirl lollipop
+🎀	bow	.32	a red ribbon bow
+🍬	candy	.28	a wrapped candy
+🕯️	candle	.35	a lit candle
+⏰	alarmclock	.38	a red alarm clock
+🍊	orange	.32	an orange
+🎅	santa	.9	Santa Claus
+🦌	deer	1	a deer with antlers
+🎁	gift	.45	a wrapped gift box
+🚂	train	.7	a toy steam train engine
+🥛	milk	.35	a glass of milk
+⛄	snowman	.8	a snowman with a carrot nose
+🪀	yoyo	.28	a yo-yo
+🧩	puzzle	.3	a jigsaw puzzle piece
+🐶	puppy	.5	a cute puppy sitting
+🎺	trumpet	.42	a golden trumpet
+🥁	drum	.45	a toy drum with sticks
+🛷	sled	.7	a wooden sled
+✨	sparkles	.3	golden sparkles
+❄️	snowflake	.3	a snowflake
+🌟	glowstar	.35	a glowing yellow star
+💫	dizzystar	.3	a shooting star swirl
+🎄	xmastree	.8	a small decorated christmas tree
+📚	books	.45	a stack of books
+🫖	teapot	.42	a teapot
+🌰	chestnut	.28	a chestnut
+🧣	scarf	.42	a red knitted scarf
+🧶	yarn	.32	a ball of yarn
+📦	box	.45	a cardboard box
+🎲	dice	.28	a dice
+🍐	pear	.32	a green pear
+🍋	lemon	.3	a lemon
+🍑	peach	.32	a peach
+🍏	greenapple	.32	a green apple
+🪜	ladder	.9	a wooden ladder
+🍯	honey	.38	a honey pot
+🥫	can	.35	a tin can
+🍞	bread	.4	a loaf of bread
+🥣	bowl	.38	a bowl of cereal
+🍵	tea	.32	a cup of tea
+🥞	pancakes	.38	a stack of pancakes
+🧇	waffle	.35	a waffle
+🍩	donut	.32	a pink donut
+🧈	butter	.3	a block of butter
+🍶	bottle	.35	a ceramic bottle
+☕	coffee	.32	a cup of coffee
+🍽️	plate	.4	a plate with fork and knife
+🥜	peanut	.25	a peanut
+🐻	bear	1	a brown bear
+🐺	wolf	.75	a grey wolf
+🌲	firtree	.8	a small fir tree
+🍁	mapleleaf	.35	a red maple leaf
+🐻‍❄️	polarbear	1.05	a polar bear
+🎿	skis	.75	a pair of skis with poles
+🧊	iceblock	.4	an ice cube
+🐾	pawprints	.3	paw prints
+🐍	snake	.6	a green snake
+🦥	sloth	.6	a sloth hanging
+🦇	bat	.42	a bat flying
+🐅	tiger	1	a tiger
+🦍	gorilla	1	a gorilla
+🦎	lizard	.38	a green lizard
+🍍	pineapple	.42	a pineapple
+🌺	hibiscus	.38	a red hibiscus flower
+🥭	mango	.32	a mango
+👵	grandma	.85	a grandmother walking
+🛍️	shoppingbag	.4	a shopping bag
+🐩	poodle	.6	a white poodle
+☂️	umbrella	.6	an open red umbrella
+🚗	car	1	a small red car
+🚌	bus	1.2	a yellow bus
+🚕	taxi	1	a yellow taxi
+🚒	firetruck	1.15	a red fire truck
+🚓	policecar	1	a police car
+🛵	motorscooter	.85	a moped scooter
+🚑	ambulance	1.1	an ambulance
+🚐	van	1.1	a minivan
+🚛	truck	1.2	a delivery truck
+🗑️	trashcan	.45	a trash can
+🪧	sign	.5	a blank wooden sign on a post
+📰	newspaper	.35	a folded newspaper
+🚧	barrier	.6	a striped road barrier
+🛞	wheel	.4	a wheel tire
+🥖	baguette	.45	a baguette
+🥑	avocado	.32	an avocado
+🛒	cart	.75	a shopping cart
+🍈	melon	.4	a melon
+🥝	kiwi	.28	a kiwi fruit cut in half
+🐫	bactrian	1.1	a two-humped camel
+🦂	scorpion	.35	a scorpion
+🏺	vase	.45	an ancient clay amphora
+🧭	compass	.32	a compass
+👒	sunhat	.42	a straw sun hat with a ribbon
+🥀	driedflower	.35	a wilted flower
+🎉	popper	.35	a party popper with confetti
+🎊	confettiball	.38	a confetti ball
+🪅	pinata	.5	a colorful pinata
+🎂	birthdaycake	.5	a birthday cake with candles
+🍫	chocolate	.3	a chocolate bar
+👑	crown	.38	a golden crown
+🦄	unicorn	.8	a white unicorn
+🎐	windchime	.35	a wind chime
+✈️	airplane	1.2	a small airplane
+👧	girl	.8	a little girl walking
+👴	grandpa	.85	a grandfather with a cane
+🐼	panda	.6	a panda plush toy
+🧳	suitcase	.6	a suitcase
+🎒	backpack	.45	a school backpack
+🎫	ticket	.28	a ticket
+👟	sneaker	.35	a sneaker
+💼	briefcase	.45	a briefcase
+🎨	palette	.4	a paint palette with brushes
+🖍️	crayon	.28	a crayon
+📕	redbook	.35	a red book
+🪆	nestingdoll	.35	a nesting doll
+🧮	abacus	.42	an abacus
+🌙	moon	.45	a yellow crescent moon
+💤	zzz	.3	sleep zzz cloud
+🧱	bricks	.38	toy building bricks
+🛼	rollerskate	.4	a roller skate
+🩰	balletshoes	.35	ballet shoes
+🚀	rocket	1.2	a rocket
+🛸	ufo	.9	a flying saucer
+🛰️	satellite	.8	a satellite
+☄️	comet	.6	a comet with a tail
+👽	alien	.6	a friendly green alien
+👾	monster	.5	a cute purple space monster
+🌍	earth	.8	the planet Earth
+🪐	saturn	.9	the planet Saturn with rings
+👩‍🚀	astronautgirl	.85	a girl astronaut
+🤖	robot	.7	a friendly robot
+👨‍🚀	astronaut	.85	an astronaut
+🌑	newmoon	.45	a small grey moon
+🌕	fullmoon	.5	a full moon
+🌠	shootingstar	.45	a shooting star
+🔩	bolt	.25	a metal bolt
+🔦	flashlight	.35	a flashlight
+⛺	tent	1	a camping tent
+⛸️	iceskate	.4	an ice skate
+✏️	pencil	.28	a yellow pencil
+📒	notebook	.35	a notebook
+✂️	scissors	.3	a pair of scissors
+📏	ruler	.32	a ruler
+🦕	brachio	.6	a green toy long-neck dinosaur
+🔬	microscope	.45	a microscope
+📐	setsquare	.3	a set square ruler
+🐹	hamster	.35	a hamster
+🖊️	pen	.25	a pen
+📎	paperclip	.22	a paperclip
+📘	bluebook	.35	a blue book
+🖌️	paintbrush	.3	a paintbrush
+📌	pin	.22	a push pin
+🧜	mermaid	.9	a mermaid
+⚓	anchor	.6	an anchor
+💎	gem	.32	a blue gem
+🗝️	key	.3	an old golden key
+🪙	coin	.25	a gold coin
+🐉	dragon	1.2	a friendly green dragon
+🛡️	shield	.5	a knight's shield
+🏹	bowarrow	.5	a bow and arrow
+🧚	fairy	.5	a little fairy
+⚔️	swords	.5	two crossed swords
+👸	princess	.85	a princess
+🤴	prince	.85	a prince
+🚩	flag	.4	a red flag on a pole
+🚁	helicopter	1.1	a helicopter
+🪂	parachute	.9	a parachutist with a parachute
+☁️	cloud	.6	a small white cloud
+🪲	beetle	.3	a beetle
+🌴	palmtree	.9	a palm tree
+🤸	acrobat	.85	a circus acrobat doing a cartwheel
+🎆	fireworks	.6	fireworks burst
+🍿	popcorn	.38	a box of popcorn
+🎩	tophat	.4	a magician's top hat
+🤡	clown	.85	a friendly clown
+🎟️	circusticket	.28	a circus ticket
+🎪	circustent	.8	a small circus tent
+🎯	target	.4	a target with a dart
+🥯	bagel	.32	a bagel
+🥧	pie	.4	a pie
+🍮	flan	.35	a caramel flan
+🫓	flatbread	.35	a flatbread
+🥮	mooncake	.3	a mooncake
+🧾	receipt	.28	a paper receipt
+🍡	dango	.3	a dango sweet on a stick
+🍨	sundae	.35	a sundae ice cream cup
+🥠	fortunecookie	.28	a fortune cookie
+-	bush	.9	a round leafy green bush
+-	haybale	.9	a round golden hay bale
+-	h-boulder	.9	a big grey boulder
+-	h-towel	.8	a crumpled striped beach towel
+-	h-leaves	.8	a big leafy vegetable plant clump
+-	h-reeds	.8	a clump of tall green reeds
+-	h-basket	.8	a big wicker basket
+-	h-gift	.8	a big wrapped present box with a ribbon
+-	h-floe	.9	a block of snow and ice
+-	h-crate	.8	a wooden crate full of fruit
+-	h-dune	.9	a small sand mound with a few grass tufts
+-	h-suitcase	.8	a big brown suitcase lying down
+-	h-cushion	.8	a big soft cushion
+-	h-crater	.9	a grey lunar rock with craters
+-	h-stool	.8	a red and gold circus pedestal
+🐧	penguin	.55	a standing emperor penguin chick-style penguin, black and white with orange beak, full body

@@ -19,10 +19,22 @@ body = {'contents': [{'parts': parts}],
         'generationConfig': {'responseModalities': ['IMAGE'], 'imageConfig': {'aspectRatio': a.ratio, 'imageSize': a.size}}}
 req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{a.model}:generateContent',
                              data=json.dumps(body).encode(), headers={'x-goog-api-key': key, 'Content-Type': 'application/json'})
-try:
-    d = json.load(urllib.request.urlopen(req, timeout=300))
-except urllib.error.HTTPError as e:
-    sys.exit(f'HTTP {e.code}: {e.read().decode()[:500]}')
+# Quota Tier 1 : 20 requêtes/minute pour ce modèle, partagé entre tous les appels en cours → sur 429 (ou 5xx, réponse
+# tronquée) on attend et on relance, jusqu'à ~12 min. Un quota JOURNALIER épuisé ne se débloque pas : on s'arrête.
+import random, time, http.client
+for attempt in range(12):
+    try:
+        d = json.load(urllib.request.urlopen(req, timeout=300))
+        break
+    except urllib.error.HTTPError as e:
+        msg = e.read().decode()[:800]
+        if e.code == 429 and 'PerDay' in msg:
+            sys.exit(f'HTTP 429 quota JOURNALIER épuisé : {msg[:300]}')
+        if e.code not in (429, 500, 502, 503, 504) or attempt == 11:
+            sys.exit(f'HTTP {e.code}: {msg[:500]}')
+    except (http.client.IncompleteRead, urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        if attempt == 11: sys.exit(f'réseau : {e}')
+    time.sleep(40 + random.random() * 30)
 for c in d.get('candidates', []):
     for p in c.get('content', {}).get('parts', []):
         if 'inlineData' in p:
