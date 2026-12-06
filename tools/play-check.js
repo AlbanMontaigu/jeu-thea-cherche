@@ -4,7 +4,7 @@
 //  - chaque objet à trouver est touchable quelque part (pas entièrement recouvert) ;
 //  - une tape sur un mauvais objet le fait gigoter et ne coche rien ;
 //  - chaque bonne tape remplit une case, toutes les cases finissent cochées, ▶️ apparaît, une étoile est gagnée ;
-//  - l'indice : après le délai, le voile s'allume près de l'objet à chercher ;
+//  - l'aide : après 10 s seul le bouton 👆 bouge ; une tape dessus allume le voile près de l'objet à chercher ;
 //  - changer d'écran en plein vol n'en laisse rien (portée GSAP).
 // GSAP accéléré ×20 (gsap.globalTimeline.timeScale). Dernière ligne : VERDICT: OK|FAIL (exit 1 si FAIL).
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -103,14 +103,21 @@ const TAP_POINT = (sel) => {
         if (end.st !== st0 + 1) fail(what, `étoiles ${st0} → ${end.st}`);
         if (end.flyers) fail(what, `${end.flyers} objet(s) restés en vol`);
       }
-      // indice : rien touché pendant 18 s (≈ 0,9 s à ×20) → voile près de l'objet à chercher
-      const what = `${label} — tableau ${i} indice`;
+      // aide : rien touché pendant 10 s (≈ 0,5 s à ×20) → seul le bouton 👆 bouge, aucun voile ;
+      // une tape dessus → voile près de l'objet à chercher
+      const what = `${label} — tableau ${i} aide`;
       await page.evaluate(i => { history.replaceState(null, '', '#t=0'); play(i); }, i);
-      await page.waitForTimeout(2400);
+      await page.waitForTimeout(1600);
+      const pre = await page.evaluate(() => ({ nudge: !!document.querySelector('#act .tk-help.tk-nudge'), o: +getComputedStyle(halo).opacity }));
+      if (!pre.nudge) fail(what, 'le bouton 👆 ne bouge pas après 10 s');
+      if (pre.o > .05) fail(what, `un voile est venu tout seul (opacité ${pre.o.toFixed(2)})`);
+      await page.click('#act .tk-help', { force: true });
+      if (await page.evaluate(() => document.querySelector('#act .tk-help').classList.contains('tk-nudge'))) fail(what, 'le bouton 👆 bouge encore après la tape');
+      await page.waitForTimeout(800);
       const hv = await page.evaluate(() => {
         const it = S.all ? items.find(x => x.t) : items.find(x => x.t && x.k === 0);
         const r = halo.getBoundingClientRect(), o = +getComputedStyle(halo).opacity, sc = scene.getBoundingClientRect();
-        // centre du voile en % du tableau, comme it.x / it.y ; au 2e indice (32 s) l'écart tiré est de ±3 %
+        // centre du voile en % du tableau, comme it.x / it.y ; l'écart tiré est de ±3 %
         const cx = (r.left + r.width / 2 - sc.left) / sc.width * 100, cy = (r.top + r.height / 2 - sc.top) / sc.height * 100;
         return { o, w: r.width, d: Math.max(Math.abs(cx - it.x), Math.abs(cy - it.y)) };
       });

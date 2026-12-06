@@ -6,7 +6,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 
 ## Fichiers (où chercher)
 
-- `game.js` : **le moteur** — variantes (`variant`, `setup`), placement (`place`, `touchable`), partie (`play`), gigotement (`wiggle`), envol vers la case (`flyTo`, MotionPath), indices (`armHints`, `hint`), fête (`win`, `dance`, `party`), sons synthétisés `AudioContext` (gardés, FRAMEWORK § 7).
+- `game.js` : **le moteur** — variantes (`variant`, `setup`), placement (`place`, `touchable`), partie (`play`), gigotement (`wiggle`), envol vers la case (`flyTo`, MotionPath), aide sur le bouton 👆 du kit (`aide`, `armHints`, `hint`), fête (`win`, `dance`, `party`), sons synthétisés `AudioContext` (gardés, FRAMEWORK § 7).
 - `scenes.js` : **contenu** — les tableaux (zones, objets, cachettes), `LEVELS` et `DETAILS` (fouillis du décor par tableau). Données seulement.
 - `decor.js`, `decor2.js` : **dessins** SVG des décors (`DECOR`) et premiers plans (`FRONT`). Gros fichiers : `grep -n`, jamais lus en entier.
 - `style.css` : mise en page et décor (CSS = décor seulement).
@@ -24,7 +24,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 - La pose de repos d'un objet (centrage, penché, miroir) est posée par `gsap.set` et retenue dans `it.rot` / `it.mir` : toute animation d'un objet y revient. Pas de `translate`/`rotate`/`scale` CSS sur `.item`, pas d'animation CSS sur un élément animé par GSAP (FRAMEWORK § 6.9).
 - Un objet à trouver n'est jamais entièrement recouvert : après placement, `touchable()` le fait passer devant si aucun doigt ne l'atteint (arrivait 7 fois sur 320 en portrait téléphone, palier max).
 - Fouillis (`decorate`) : placement vraisemblable (droits sauf `LOOSE`, perspective dans les zones hautes, agglutinés au pied des voisins, `DZONES` pour les zones propres aux détails, en miroir via `setup`). Puis : éléments `.deco` non comptés comme objets, derrière les `.item` ; les `.deco.front` (part `detFront`) sont petits, à distance du centre de chaque objet, et `pointer-events: none` (n'empêchent ni les tapes ni `touchable()`). Chaque zone est plafonnée à sa place réelle en pixels (`room`), pour que les zones fines restent lisibles en portrait. Un emoji de `DETAILS` ne doit jamais être dans le `pool` du tableau.
-- Indice : voile large après 18 s sans trouver, resserré après 32 s. Mauvaise touche = l'objet gigote, jamais d'échec.
+- Aide : seulement sur le bouton 👆 (kit, `#act` = même place que ▶️). 10 s sans trouver → seul le bouton bouge ; une tape → voile serré près de l'objet. Mauvaise touche = l'objet gigote, jamais d'échec.
 
 ## Tableaux peints (Gemini) — règles d'Alban et recette
 
@@ -86,7 +86,8 @@ Théa, **3 ans**, sur tablette. Elle ne lit pas.
 - **Pas d'échec** : une erreur fait gigoter l'objet ou dire « non » au guide, rien de plus.
 - **Gestes réalistes** : en versant, le récipient d'arrivée est en dessous ; le four s'allume avant d'enfourner ; etc.
 - **Chaque geste a un résultat visible.** Déplacer un objet = le **glisser** à sa place ; une tape seule ne déplace qu'en **mode facile** (bouton pour les parents). Les gestes qui sont des tapes dans la vie (couper, casser l'œuf, appuyer sur un bouton) restent des tapes (Alban, 29/11/2026).
-- Grandes cibles (≈ 12 vmin min.), retour immédiat à chaque tape, aide visuelle si rien ne se passe (≈ 10 s).
+- Grandes cibles (≈ 12 vmin min.), retour immédiat à chaque tape.
+- **L'aide ne vient jamais seule** : elle s'affiche seulement quand on tape le bouton d'aide 👆 ; si rien ne se passe (≈ 10 s), seul le bouton d'aide bouge (Alban, 06/12/2026). Bouton commun : `TheaKit.help` (FRAMEWORK § 9).
 
 ### Pile technique → FRAMEWORK § 2, 5, 6
 - **HTML + CSS + SVG + JS pur**, `<script>` classiques, pas de modules, pas d'outil de construction, pas de React/Vue.

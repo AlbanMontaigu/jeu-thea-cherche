@@ -49,7 +49,7 @@ const MEASURE = (mode) => {
   if (!tag || !vis(tag)) issues.push('numéro de build absent');
   else {
     const others = mode === 'menu' ? [...document.querySelectorAll('.card, #logo, .tk-btn')]
-      : [document.querySelector('#scene'), ...document.querySelectorAll('#tools > *, .slot, #next')];
+      : [document.querySelector('#scene'), ...document.querySelectorAll('#tools > *, .slot, #next, #act .tk-help')];
     for (const o of others) if (o && vis(o) && hit(R(tag), R(o))) issues.push('numéro de build sur ' + name(o));
   }
   if (mode === 'menu') {
@@ -62,7 +62,8 @@ const MEASURE = (mode) => {
       if (!document.querySelector('#bar').contains(b)) issues.push(name(b) + ' hors de la barre');
       if (hit(R(b), sc)) issues.push(name(b) + ' touche le tableau');
     }
-    const parts = [...document.querySelectorAll('#tools > *, .slot, #next')];
+    document.querySelectorAll('.tk-help').forEach(e => e.style.animation = 'none');   // dandinement du bouton d'aide : mesurer au repos
+    const parts = [...document.querySelectorAll('#tools > *, .slot, #next, #act .tk-help')].filter(vis);
     for (const p of parts) {
       const r = R(p);
       if (r.left < bar.left - .5 || r.right > bar.right + .5 || r.top < bar.top - .5 || r.bottom > bar.bottom + .5) issues.push(name(p) + ' déborde de la barre');
@@ -75,6 +76,8 @@ const MEASURE = (mode) => {
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++)
       if (hit(R(parts[i]), R(parts[j]))) issues.push(name(parts[i]) + ' chevauche ' + name(parts[j]));
     if (!kit.some(b => b.classList.contains('tk-home'))) issues.push('🌈 absent de la partie');
+    const help = document.querySelector('#act .tk-help');
+    if (help && vis(help) && R(help).width < Math.min(W, H) * .12 - 1) issues.push('bouton 👆 < 12 vmin (' + Math.round(R(help).width) + ' px)');
   }
   return issues;
 };
@@ -108,7 +111,9 @@ const MEASURE = (mode) => {
     const n = await page.evaluate(() => SCENES.length);
     for (const force of ['#t=3', '#t=3&a=1']) {
       for (let i = 0; i < n; i++) {
-        await page.evaluate(([f, i]) => { history.replaceState(null, '', f); play(i); document.querySelector('#next').classList.remove('hidden'); }, [force, i]);
+        await page.evaluate(([f, i]) => { history.replaceState(null, '', f); play(i); }, [force, i]);
+        report(label, `tableau ${i} ${force} en partie (👆)`, await page.evaluate(MEASURE, 'game'));
+        await page.evaluate(() => document.querySelector('#next').classList.remove('hidden'));
         report(label, `tableau ${i} ${force}`, await page.evaluate(MEASURE, 'game'));
       }
     }

@@ -154,7 +154,7 @@ function full(){
 
 /* ---------- Menu ---------- */
 function menu(){
-  enter(); done = true;
+  enter(); done = true; aide.stop();
   if(window.TheaKit){ TheaKit.dock($('#mtools')); TheaKit.buildIn($('#mhead')); } // numéro de build dans la case libre de l'en-tête
   $('#game').classList.add('hidden'); $('#menu').classList.remove('hidden');
   const c = $('#cards'); c.innerHTML = '';
@@ -445,25 +445,25 @@ function flyTo(el, sl){
       motionPath: {path: [{x: dx * .5, y: Math.min(0, dy * .3) - 2 * lift}, {x: dx, y: dy}], curviness: 1.1}}));
 }
 
-/* ---------- Indice visuel (discret et tardif) ----------
-   18 s sans trouver : un voile large autour de l'objet à chercher ; 32 s : il se resserre. */
-let hints = null, pulse = null;
-function clearHints(){
-  if(hints){ hints.kill(); hints = null; }
+/* ---------- Aide : seulement sur le bouton 👆 (kit, à la place de ▶️ dans la barre) ----------
+   L'aide ne vient jamais seule (Alban, 06/12/2026) : AIDE_S s sans rien trouver → seul le bouton bouge.
+   Une tape dessus → un voile serré pulse près de l'objet à chercher, jusqu'à ce qu'il soit trouvé. */
+const AIDE_S = 10;
+const aide = window.TheaKit && TheaKit.help ? TheaKit.help({into: $('#act'), idle: AIDE_S, onAsk: () => hint()}) : {arm(){}, stop(){}};
+let pulse = null;
+function hideHalo(){
   if(pulse){ pulse.kill(); pulse = null; }
   within(() => gsap.to(halo, {width: 0, height: 0, opacity: 0, scale: 1, duration: 1.4, overwrite: 'auto'}));
 }
-function armHints(){
-  clearHints();
-  within(() => { hints = gsap.timeline().call(hint, [1], 18).call(hint, [2], 32); });
-}
-function hint(level){
+function clearHints(){ aide.stop(); hideHalo(); }
+function armHints(){ hideHalo(); aide.arm(); }
+function hint(){
   if(done) return;
   const s = S, idx = slots.findIndex(x => !x.reserved);
   if(idx < 0) return;
   const it = s.all ? items.find(i => i.t && !i.found) : items.find(i => i.t && i.k === idx && !i.found);
   if(!it) return;
-  const L = level === 1 ? {size: 50, op: .35, j: 10, beat: 1.3} : {size: 26, op: .5, j: 3, beat: 1};
+  const L = {size: 26, op: .5, j: 3, beat: 1};
   const px = L.size * vmin();
   within(() => {
     gsap.to(halo, {left: (it.x + Math.random()*2*L.j - L.j) + '%', top: (it.y + Math.random()*2*L.j - L.j) + '%',
