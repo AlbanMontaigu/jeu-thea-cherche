@@ -213,9 +213,27 @@ const DZONES = {'foret': FORET_DZ, 'foret-automne': FORET_DZ, 'foret-nuit': FORE
    autocollants peints communs (art/spr, SPR). Pas d'ambiances : le fond est une image. Le décor SVG reste le repli
    (et sert aux contrôles hors navigateur). Un paint.json peut corriger quelques tailles (« k ») pour son tableau :
    jouets de la salle de bain ou de la chambre (baleine, bateaux, voiture), figurines, avion lointain, dinosaures. */
+/* Teinte des autocollants (filtre CSS) : les objets prennent la lumière du tableau au lieu de ressortir comme
+   collés dessus (Alban, 06/12/2026). Objet trouvé (envol, case) : vraies couleurs. Défaut : plein jour. */
+const TEINTE = {
+  jour:    'saturate(.8) contrast(.9) brightness(.98) sepia(.08)',
+  dore:    'saturate(.8) contrast(.9) brightness(.96) sepia(.25)',   // soir, automne, désert, savane
+  froid:   'saturate(.72) contrast(.88) brightness(.95)',            // neige, glace, montagne
+  nuit:    'saturate(.68) contrast(.86) brightness(.84)',            // nuit, espace
+  eau:     'saturate(.7) contrast(.85) brightness(.9)',              // sous la mer
+  dedans:  'saturate(.75) contrast(.88) brightness(1) sepia(.12)',   // intérieurs
+};
+const TEINTES = {
+  'ferme-soir': 'dore', 'jardin-automne': 'dore', 'foret-automne': 'dore', desert: 'dore', savane: 'dore', verger: 'dore',
+  banquise: 'froid', 'ferme-neige': 'froid', noel: 'froid', montagne: 'froid',
+  'foret-nuit': 'nuit', espace: 'nuit',
+  mer: 'eau', 'mer-profonde': 'eau',
+  sdb: 'dedans', cuisine: 'dedans', anniversaire: 'dedans', chambre: 'dedans', classe: 'dedans', boulangerie: 'dedans', cirque: 'dedans',
+};
 SCENES.forEach(s => {
   const p = typeof PAINT !== 'undefined' && PAINT[s.key];
   if(!p) return;
-  s.paint = Object.assign({dir: 'art/' + s.key, spr: SPR, front: SPRFRONT, minTap: 7.5}, p, {k: Object.assign({}, SPRK, p.k)});
+  s.paint = Object.assign({dir: 'art/' + s.key, spr: SPR, front: SPRFRONT, minTap: 7.5, teinte: TEINTE[TEINTES[s.key] || 'jour']},
+    p, {k: Object.assign({}, SPRK, p.k)});
   s.zones = p.l.zones; s.hides = p.l.hides; delete s.pals;
 });

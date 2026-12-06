@@ -15,7 +15,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 - `thea-kit.js` : copie du kit commun, ne pas modifier ici. Les boutons sont rangés dans la barre du jeu via `TheaKit.dock()`.
 - `art/<tableau>/` : **tableaux peints** (Gemini) — `bg-l.webp` / `bg-p.webp` (fond paysage 21:9 / portrait 2:3), `thumb.webp` (miniature du menu), `paint.json` (zones et cachettes en % de l'image, par orientation ; `k` facultatif : tailles propres au tableau, ex. jouets de la salle de bain). `art/spr/` : bibliothèque commune des autocollants (objets, détails, cachettes), catalogue `tools/sprites.tsv`, génération `tools/sprites.py` qui écrit `sprites.js` (SPR, SPRK, SPRFRONT, PAINT). Les 36 tableaux sont peints depuis le 30/11/2026 (le décor SVG reste le repli et sert à `check.js`).
 - `art-src/` (gitignoré) : planches et consignes Gemini d'origine. `tools/gemini-img.py` (génération, clé dans `~/.openclaw/secrets/`, réponse coupée par le proxy du sandbox → hors sandbox), `tools/cutout.py` (détourage d'une planche en autocollants).
-- `tools/` : les tests. `docs/FRAMEWORK.md` : copie synchronisée du framework.
+- `tools/` : les tests, `shot.js` (captures à hasard figé : `node tools/shot.js /tmp/x 1280x800:ferme 800x1280:ferme`). `docs/FRAMEWORK.md` : copie synchronisée du framework.
 
 ## Règles du moteur
 
@@ -38,7 +38,8 @@ Validé par Alban le 29/11/2026 sur la ferme (n° 0) : « très détaillé comme
 - **Même dynamique qu'avant** : tirage, cachettes, fouillis, gigotement, envol vers la case, indices, paliers, miroir.
 - **Une cible n'est pas plus grosse que les autres** : elle ne doit jamais se repérer à sa taille (ni taille pleine « facile », ni pour l'objet caché).
 - **Ça se fond dans le décor, logiquement et naturellement, tout en restant cliquable** :
-  - échelle naturelle : taille relative par autocollant (`paint.k`, vache = 1 ; souris, poussin, œuf, abeille ≈ 0,4) × perspective (`depth` : 0,7 au fond d'une zone de sol → 1,15 devant) ;
+  - échelle naturelle : taille relative par autocollant (`paint.k`, vache = 1 ; souris, poussin, œuf, abeille ≈ 0,4) × perspective (`depth`, `PAINT_DEPTH` : 0,4 au fond d'une zone de sol → 1,2 devant, Alban 06/12/2026 ; image jamais sous 0,3 × `size`) ;
+  - **teinte du tableau** : `paint.teinte` (filtre CSS, `TEINTE`/`TEINTES` dans `scenes.js`, défaut « jour ») posé en `--teinte` sur `#scene` pour objets, fouillis et cachettes ; ombre douce (`rgba(50,30,10,.22)`), jamais de halo sombre. L'objet trouvé (`.flyer`, case) garde ses vraies couleurs ;
   - rangés du fond vers l'avant (ce qui est devant cache ce qui est derrière) ;
   - debout (± 4°), seul ce qui vole penche ; tournés à gauche ou à droite au hasard ;
   - au bon endroit : animaux de mare dans l'eau, oiseaux / ballon / papillons dans le ciel, rien de lourd en l'air ;
@@ -87,6 +88,7 @@ Théa, **3 ans**, sur tablette. Elle ne lit pas.
 - **Gestes réalistes** : en versant, le récipient d'arrivée est en dessous ; le four s'allume avant d'enfourner ; etc.
 - **Chaque geste a un résultat visible.** Déplacer un objet = le **glisser** à sa place ; une tape seule ne déplace qu'en **mode facile** (bouton pour les parents). Les gestes qui sont des tapes dans la vie (couper, casser l'œuf, appuyer sur un bouton) restent des tapes (Alban, 29/11/2026).
 - Grandes cibles (≈ 12 vmin min.), retour immédiat à chaque tape.
+- **Objets posés sur un tableau peint (cherche-et-trouve, trouve le chat…) : ils appartiennent à la peinture** (Alban, 06/12/2026). Taille selon la profondeur (petit au fond, à une fenêtre, sur un toit ; plus grand devant, à l'échelle des gens et objets voisins), pas de grossissement global ni de gros plancher ; teinte du tableau (filtre CSS déclaratif par tableau : soleil, crépuscule, neige, nuit…) et ombre douce au sol, jamais de halo ni de couleurs plus vives que le décor. Seule l'image rapetisse : la zone de tape reste ≥ 12 vmin. L'objet trouvé reprend ses vraies couleurs. Vérifier chaque tableau sur captures.
 - **L'aide ne vient jamais seule** : elle s'affiche seulement quand on tape le bouton d'aide 👆 ; si rien ne se passe (≈ 10 s), seul le bouton d'aide bouge (Alban, 06/12/2026). Bouton commun : `TheaKit.help` (FRAMEWORK § 9).
 
 ### Pile technique → FRAMEWORK § 2, 5, 6

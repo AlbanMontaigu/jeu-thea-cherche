@@ -207,6 +207,7 @@ function play(i){
   const a = art(i, v);
   $('#bgimg').src = s.paint ? paintBg(W, H) : a.src;
   $('#bgimg').classList.toggle('paint', !!s.paint);
+  scene.style.setProperty('--teinte', s.paint ? s.paint.teinte : 'none');   // autocollants fondus dans la lumière du tableau
   if(s.paint) ['l', 'p'].forEach(o => { new Image().src = `${s.paint.dir}/bg-${o}.webp`; });   // l'autre orientation prête si on tourne
   $('#animwrap').innerHTML = a.anim;
   $('#bgimg').classList.toggle('flip', v.flip); $('#animwrap').classList.toggle('flip', v.flip);
@@ -244,11 +245,13 @@ function play(i){
   });
   updateCurrent(); armHints();
 }
-/* Perspective d'un tableau peint : dans une zone haute (sol), 0,7 tout au fond → 1,15 tout devant, sur toute
-   la hauteur de la zone (ses rectangles réunis) ; une zone basse (ciel, mare) reste à 1. */
+/* Perspective d'un tableau peint (Alban, 06/12/2026 : « quand ils sont loin ils doivent être plus petits ») :
+   dans une zone haute (sol), PAINT_DEPTH[0] tout au fond → PAINT_DEPTH[1] tout devant, sur toute la hauteur de
+   la zone (ses rectangles réunis) ; une zone basse (ciel, mare, étagère) reste à 1. */
+const PAINT_DEPTH = [.4, 1.2];
 function depth(zone, y){
   const y0 = Math.min(...zone.r.map(r => r[2])), y1 = Math.max(...zone.r.map(r => r[3]));
-  return y1 - y0 >= 12 ? .7 + .45 * Math.min(1, Math.max(0, (y - y0) / (y1 - y0))) : 1;
+  return y1 - y0 >= 12 ? PAINT_DEPTH[0] + (PAINT_DEPTH[1] - PAINT_DEPTH[0]) * Math.min(1, Math.max(0, (y - y0) / (y1 - y0))) : 1;
 }
 /* Taille relative d'un autocollant dans SON tableau : le plus grand objet du pool vaut 1 (une cuisine n'est pas
    minuscule parce qu'une vache serait plus grande) ; jamais sous 0,4 (un objet reste lisible, la tape a minTap). */
@@ -285,7 +288,7 @@ function arrange(W, H){
     if(s.paint){
       // échelle naturelle : taille relative de l'autocollant × perspective ; la boîte (zone de tape) ne descend
       // pas sous minTap, l'image y est réduite (--k, sur l'<img> : GSAP anime la boîte, pas l'image)
-      const vis = s.size * it.f * kOf(s, it.e) * depth(s.zones[it.z], pos.y), box = Math.max(vis, s.paint.minTap);
+      const vis = Math.max(s.size * .3, s.size * it.f * kOf(s, it.e) * depth(s.zones[it.z], pos.y)), box = Math.max(vis, s.paint.minTap);
       it.el.style.fontSize = box.toFixed(2) + 'vmin';
       it.el.style.setProperty('--k', (vis / box).toFixed(3));
     } else it.el.style.fontSize = s.size * (hidden.has(it) ? 1 : it.f) + 'vmin';
