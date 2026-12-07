@@ -147,10 +147,7 @@ const sfx = {
   win(){ [523,659,784,1047].forEach((f,i)=>tone(f,f,.35,'triangle',i*.14,.18)); tone(1047,1568,.7,'sine',.62,.12); },
 };
 
-function full(){
-  const d = document.documentElement;
-  try{ const p = (d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
-}
+// Plus de plein écran automatique en lançant un tableau (Alban, 07/12/2026) : seul le bouton ⛶ du kit y fait passer.
 
 /* ---------- Menu ---------- */
 function menu(){
@@ -161,7 +158,7 @@ function menu(){
   // 🎲 : un tableau au hasard, dans une variante au hasard
   const dice = document.createElement('button'); dice.className = 'card dice';
   dice.innerHTML = '<span class="ic">🎲</span>';
-  dice.onclick = () => { audio(); full(); play(Math.random()*SCENES.length|0); };
+  dice.onclick = () => { audio(); play(Math.random()*SCENES.length|0); };
   c.appendChild(dice);
   SCENES.forEach((s,i) => {
     const b = document.createElement('button'); b.className = 'card';
@@ -170,7 +167,7 @@ function menu(){
     const lvl = [1,2,3].map(k => `<i class="${k<=s.lvl?'':'o'}"></i>`).join('');
     const crown = all >= 6 ? '<span class="crown">👑</span>' : '';
     b.innerHTML = `<img alt=""><span class="ic">${s.icon}</span><span class="lvl">${lvl}</span>${crown}<span class="st">${st}</span>`;
-    b.onclick = () => { audio(); full(); play(i); };
+    b.onclick = () => { audio(); play(i); };
     c.appendChild(b);
     // miniatures en différé pour ne pas bloquer l'ouverture
     within(() => gsap.delayedCall(.03 + i*.025, () => { b.querySelector('img').src = art(i).src; }));
@@ -474,6 +471,8 @@ function hint(){
     if(pulse) pulse.kill();
     pulse = gsap.fromTo(halo, {scale: 1}, {scale: 1.08, duration: L.beat, repeat: -1, yoyo: true, ease: 'sine.inOut'});
   });
+  // le voile seul ne se voyait pas assez (Alban, 07/12/2026) : projecteur sur l'objet + main qui le tape
+  if(window.TheaKit && TheaKit.show) TheaKit.show({on: [it.el], tap: it.el, pad: 2});
 }
 
 /* ---------- Victoire ---------- */
