@@ -24,6 +24,7 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 - La pose de repos d'un objet (centrage, penché, miroir) est posée par `gsap.set` et retenue dans `it.rot` / `it.mir` : toute animation d'un objet y revient. Pas de `translate`/`rotate`/`scale` CSS sur `.item`, pas d'animation CSS sur un élément animé par GSAP (FRAMEWORK § 6.9).
 - Un objet à trouver n'est jamais entièrement recouvert : après placement, `touchable()` le fait passer devant si aucun doigt ne l'atteint (arrivait 7 fois sur 320 en portrait téléphone, palier max).
 - Fouillis (`decorate`) : placement vraisemblable (droits sauf `LOOSE`, perspective dans les zones hautes, agglutinés au pied des voisins, `DZONES` pour les zones propres aux détails, en miroir via `setup`). Puis : éléments `.deco` non comptés comme objets, derrière les `.item` ; les `.deco.front` (part `detFront`) sont petits, à distance du centre de chaque objet, et `pointer-events: none` (n'empêchent ni les tapes ni `touchable()`). Chaque zone est plafonnée à sa place réelle en pixels (`room`), pour que les zones fines restent lisibles en portrait. Un emoji de `DETAILS` ne doit jamais être dans le `pool` du tableau.
+- Performance (11/12/2026) : l'ombre douce et la lueur de l'envol sont posées sur l'`<img>` (divisées par `--k`), jamais en `filter` sur `.item`/`.deco`/`.flyer` que GSAP déplace (flou recalculé à chaque image sur le Mali) ; `.flyer` et `#halo` en `will-change: transform`.
 - Aide : seulement sur le bouton 👆 (kit, `#act` = même place que ▶️). 10 s sans trouver → seul le bouton bouge ; une tape → voile serré près de l'objet. Mauvaise touche = l'objet gigote, jamais d'échec.
 
 ## Tableaux peints (Gemini) — règles d'Alban et recette
@@ -65,6 +66,7 @@ Validé par Alban le 29/11/2026 sur la ferme (n° 0) : « très détaillé comme
 - `node tools/check.js 2>&1 | tail -3` : cohérence du contenu (sans navigateur).
 - `node tools/play-check.js [--only 0,5] 2>&1 | tail -20` : partie complète au doigt, 36 tableaux × 3 réglages × 2 écrans (mauvaise tape, bonnes tapes, ▶️, étoile, indice, changement d'écran en plein vol). ~4 min.
 - `node tools/layout-check.js 2>&1 | tail -20` : 7 tailles d'écran, 36 tableaux, aucun bouton du kit hors de la barre, rien ne se chevauche.
+- `node ../jeux-thea/tools/perf-check.js . 2>&1 | tail -30` : fluidité sur la tablette (scénario `tools/perf-scenario.js` : accueil, départ, repos, jeu, aide 👆, fête ; FRAMEWORK § 17).
 - Les deux derniers peuvent tourner en parallèle. Vérifiés par mutation le 29/11 (gigotement, ▶️, étoile, indice, portée, nettoyage du vol : chacun retiré → FAIL).
 
 ## Mise en ligne

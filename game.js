@@ -204,7 +204,7 @@ function play(i){
   const a = art(i, v);
   $('#bgimg').src = s.paint ? paintBg(W, H) : a.src;
   $('#bgimg').classList.toggle('paint', !!s.paint);
-  scene.style.setProperty('--teinte', s.paint ? s.paint.teinte : 'none');   // autocollants fondus dans la lumière du tableau
+  scene.style.setProperty('--teinte', s.paint ? s.paint.teinte : '');   // autocollants fondus dans la lumière du tableau
   if(s.paint) ['l', 'p'].forEach(o => { new Image().src = `${s.paint.dir}/bg-${o}.webp`; });   // l'autre orientation prête si on tourne
   $('#animwrap').innerHTML = a.anim;
   $('#bgimg').classList.toggle('flip', v.flip); $('#animwrap').classList.toggle('flip', v.flip);

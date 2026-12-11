@@ -46,21 +46,29 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .item img,.flyer img{transform:scale(var(--k,1))}
 /* fondu dans le tableau (Alban, 06/12/2026) : teinte du tableau (--teinte, posée par play) et ombre douce vers le sol
    au lieu d'un halo sombre ; l'objet qui s'envole (.flyer, hors #scene) et sa case gardent leurs vraies couleurs */
-#scene .item img,#scene .deco img,#frontwrap img.hide{filter:var(--teinte,none)}
+#frontwrap img.hide{filter:var(--teinte,none)}
+/* l'ombre est posée sur l'<img> (dans le calque de l'objet, rastérisée une fois) et non sur .item, que GSAP déplace :
+   sur la tablette, un drop-shadow sur un élément qui bouge = flou recalculé à chaque image (FRAMEWORK § 17).
+   L'<img> est réduite par --k : décalage et flou divisés par --k, l'ombre vue reste la même. */
+#scene .item img{filter:var(--teinte,) drop-shadow(0 calc(.5vmin / var(--k,1)) calc(.5vmin / var(--k,1)) rgba(50,30,10,.22))}
+#scene .deco img{filter:var(--teinte,) drop-shadow(0 .5vmin .5vmin rgba(50,30,10,.22))}
+.item:not(:has(img)),.deco:not(:has(img)){filter:drop-shadow(0 .5vmin .5vmin rgba(50,30,10,.22))}   /* repli emoji */
 .hide{position:absolute;transform:translateX(-50%);width:auto}
 .flip{transform:scaleX(-1)}
 #grain{z-index:1;opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* centrage, rotation et miroir d'un objet : posés par GSAP (gsap.set), pas ici */
-.item{position:absolute;line-height:1;padding:1vmin;cursor:pointer;z-index:2;filter:drop-shadow(0 .5vmin .5vmin rgba(50,30,10,.22))}
+.item{position:absolute;line-height:1;padding:1vmin;cursor:pointer;z-index:2}
 /* détails du décor (fouillis) : même rendu que les objets ; derrière eux, sauf .front (petits, traversés par les tapes) */
-.deco{position:absolute;line-height:1;padding:1vmin;z-index:1;filter:drop-shadow(0 .5vmin .5vmin rgba(50,30,10,.22))}
+.deco{position:absolute;line-height:1;padding:1vmin;z-index:1}
 .deco.front{z-index:2;pointer-events:none;padding:0}
 #frontwrap{z-index:3}
 #fly{position:fixed;inset:0;pointer-events:none;z-index:20}
-.flyer{position:fixed;line-height:1;padding:1vmin;filter:drop-shadow(0 0 2vmin #fff59d)}
+.flyer{position:fixed;line-height:1;padding:1vmin;will-change:transform}
+.flyer img{filter:drop-shadow(0 0 calc(2vmin / var(--k,1)) #fff59d)}
+.flyer:not(:has(img)){filter:drop-shadow(0 0 2vmin #fff59d)}
 
 /* Indice : un voile clair très doux, qui n'arrive qu'après un long moment (taille, place, pulsation : GSAP) */
-#halo{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;pointer-events:none;z-index:4;opacity:0;
+#halo{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;pointer-events:none;z-index:4;opacity:0;will-change:transform;
   background:radial-gradient(circle,rgba(255,255,240,.55) 0,rgba(255,250,210,.22) 40%,rgba(255,250,210,0) 70%)}
 
 #bar{height:19vh;min-height:86px;background:#fffdf5;border-top:1vmin solid #ffd54f;display:flex;align-items:center;justify-content:space-between;padding:0 2vw;gap:1.5vw;z-index:4}
