@@ -152,7 +152,7 @@ const sfx = {
 /* ---------- Menu ---------- */
 function menu(){
   enter(); done = true; aide.stop();
-  if(window.TheaKit){ TheaKit.dock($('#mtools')); TheaKit.buildIn($('#mhead')); } // numéro de build dans la case libre de l'en-tête
+  if(window.TheaKit){ TheaKit.dock($('#mtools')); }
   $('#game').classList.add('hidden'); $('#menu').classList.remove('hidden');
   const c = $('#cards'); c.innerHTML = '';
   // 🎲 : un tableau au hasard, dans une variante au hasard
@@ -197,7 +197,7 @@ function play(i){
   cur = i; done = false;
   const v = variant(SCENES[i]);
   $('#menu').classList.add('hidden'); $('#game').classList.remove('hidden');
-  if(window.TheaKit){ TheaKit.dock($('#tools')); TheaKit.buildIn(null); } // en bas à droite = dans la barre, hors du tableau
+  if(window.TheaKit){ TheaKit.dock($('#tools')); }
   nextBtn.classList.add('hidden');
   const R = scene.getBoundingClientRect(), W = R.width, H = R.height;
   const s = S = setup(SCENES[i], v, W, H);
