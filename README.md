@@ -1,6 +1,6 @@
 # Cherche et trouve — jeu de Théa
 
-https://cherche.montaigu.org (derrière Cloudflare Access, comme les autres hôtes montaigu.org)
+https://thea.montaigu.org/cherche/ (derrière Cloudflare Access, comme les autres hôtes montaigu.org)
 
 Idée de Cécile (28/11/2026) : un cherche-et-trouve à la portée de Théa (3 ans), inspiré de son « Search it ».
 Aucun texte, aucune voix : tout passe par l'image, l'animation et de petits sons synthétisés.
@@ -30,4 +30,4 @@ Aucun texte, aucune voix : tout passe par l'image, l'animation et de petits sons
 ## Infra (posée une fois le 28/11/2026)
 
 - App Coolify `cherche` (uuid `s6p8vlbmhtbjyepskqzpghlq`, projet `thea`), Dockerfile embarqué, même mécanique que `projects/portal`
-- Ingress `cherche.montaigu.org` dans `/etc/cloudflared/config.yml` (sauvegarde `config.yml.bak-20261128-cherche`) + CNAME via `cloudflared tunnel route dns`
+- Depuis le 14/12/2026 : servi sous https://thea.montaigu.org/cherche/ (domaine Coolify `https://thea.montaigu.org/cherche`, routage par chemin) ; ancien ingress `cherche.montaigu.org` et CNAME supprimés. Historique : ingress posé le 28/11/2026 (sauvegarde `config.yml.bak-20261128-cherche`) + CNAME via `cloudflared tunnel route dns`
