@@ -40,7 +40,7 @@ svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
 body{--bar-h:max(19vh,86px)}
 /* date du build (kit, en haut à droite) : pendant une partie le tableau occupe tout le haut de l'écran,
    elle descend dans le coin haut droit de la barre, au-dessus du bouton d'aide (rien sur la peinture) */
-#game:not(.hidden) ~ .tk-build{top:auto;bottom:calc(var(--bar-h) + var(--sab,0px) - 1.6vmin - max(9px,1.4vmin))}
+#game:not(.hidden) ~ .tk-build{top:auto;bottom:calc(var(--bar-h) + var(--sab,0px) - 2vmin - max(9px,1.4vmin))}
 #scene{position:relative;flex:1;overflow:hidden;background:#9ad9ff}
 #bgimg{object-fit:fill}
 /* tableau peint : jamais étiré, recadré (le moteur ramène les zones à la partie visible, game.js paintMap) */
