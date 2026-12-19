@@ -46,7 +46,7 @@ def gen(only=None):
         name = os.path.join(SRC, f'{tag}{base + j:02d}')
         open(name + '.txt', 'w').write(STYLE + ', '.join(r[3] for r in sh) + '.')
         for attempt in range(3):
-            p = subprocess.run([sys.executable, os.path.join(HERE, 'tools', 'gemini-img.py'), name + '.png', '--ratio', '1:1'],
+            p = subprocess.run([sys.executable, os.path.join(HERE, 'tools', 'gpt-img.py'), name + '.png', '--ratio', '1:1'],
                                stdin=open(name + '.txt'), capture_output=True, text=True)
             if p.returncode == 0: break
         else:
