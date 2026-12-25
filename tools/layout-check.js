@@ -50,7 +50,16 @@ const MEASURE = (mode) => {
   else {
     const others = mode === 'menu' ? [...document.querySelectorAll('.card, #logo, .tk-btn')]
       : [document.querySelector('#scene'), ...document.querySelectorAll('#tools > *, .slot, #next, #act .tk-help')];
-    for (const o of others) if (o && vis(o) && hit(R(tag), R(o))) issues.push('numéro de build sur ' + name(o));
+    // Une carte défilée au-dessus du conteneur overflow:auto est coupée, même si
+    // getBoundingClientRect() renvoie encore sa surface hors du menu.
+    const menu = document.querySelector('#menu');
+    const clip = mode === 'menu' && getComputedStyle(menu).overflowY === 'auto' ? R(menu) : null;
+    for (const o of others) if (o && vis(o)) {
+      const r = R(o);
+      const visible = clip && menu.contains(o) ? {left:r.left, right:r.right,
+        top:Math.max(clip.top,r.top), bottom:Math.min(clip.bottom,r.bottom)} : r;
+      if (visible.top < visible.bottom && hit(R(tag),visible)) issues.push('numéro de build sur ' + name(o));
+    }
   }
   if (mode === 'menu') {
     const cards = [...document.querySelectorAll('.card, #logo')];

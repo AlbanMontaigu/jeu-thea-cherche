@@ -60,6 +60,10 @@ const srv = http.createServer((req, res) => {
             const e = ok(it, false); if (e) out.push(`${it.e} : ${e}`);
           }
           const decos = [...document.querySelectorAll('#scene .deco')].map(d => d._it);
+          if (decos.filter(d => d.e === '🪺').length > 3) out.push('trop de nids');
+          for (const [i,d] of decos.entries()) if(d.g?.t === 'line') {
+            for(const q of [...live,...decos.slice(0,i)]) if(q.g === d.g && Math.abs(q.ax-d.ax) < .575*(q.V+d.V)) out.push(`appuis serrés : ${d.e}/${q.e}`);
+          }
           for (const d of decos) { const e = ok(d, true); if (e) out.push(`détail ${d.e} : ${e}`); }
           // ordre des tailles à profondeur égale (hors bornes mini/maxi, cachés exclus)
           const all = [...live.filter(it => it.g && !it.hide).map(it => ({e: it.e, g: it.g, ay: it.ay, V: it.V / it.f})), ];

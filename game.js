@@ -413,6 +413,8 @@ function placeOn(s, o, placed, sep){
     V = Math.min(MAXV * vm, Math.max(floor, V));
     const m = metrics(name, V, box);
     if(g.t === 'line' && !fitsLine(g, p.x, m.w)) continue;
+    // Sur un rebord, omettre le détail facultatif plutôt que masquer les appuis voisins.
+    if(o.det && g.t === 'line' && placed.some(q => q.g === g && Math.abs(q.ax - p.x) < 1.15 * (V + q.V) / 2)) continue;
     const c = anchorAt(g, poseOf(s, o.e), m, p, o.mir);
     const mg = .5 * vm, cy = c.y + (m.top + m.bot) / 2, cx = c.x + o.mir * m.cx;   // centre de la partie vue
     // l'emprise aussi : les deux pieds sur le sol (pas un rondin à cheval sur le ruisseau), le corps dans l'air ou l'eau
@@ -487,11 +489,12 @@ function decoratePaint(s, W, H, placed){
   const nearOf = items.filter(it => !it.found && it.g).map(it => ({g: it.g, ax: it.ax, ay: it.ay, V: it.V}));
   for(let n = 0, fails = 0; n < s.det && fails < 12 && det.length; n++){
     const [e, z] = det[Math.random()*det.length|0];
+    if(e === '🪺' && dPlaced.filter(d => d.e === e).length >= 3) continue;   // 3 nids au plus : pas une rangée sur la branche
     const front = Math.random() < s.detFront, loose = LOOSE.has(e), mir = Math.random() < (loose ? .5 : .3) ? -1 : 1;
     const pos = placeOn(s, {e, z, f: front ? .7 + Math.random()*.2 : .85 + Math.random()*.25, mir, det: true,
       near: [...nearOf, ...dPlaced].filter(q => q.g.z.includes(z)), clear: front ? clear : null}, [...placed, ...dPlaced], .55);
     if(!pos){ fails++; continue; }
-    dPlaced.push(pos);
+    pos.e = e; dPlaced.push(pos);
     const el = document.createElement('span');
     el.className = 'deco' + (front ? ' front' : ''); el.innerHTML = glyph(s, e);
     el.style.left = (pos.x / W * 100) + '%'; el.style.top = (pos.y / H * 100) + '%';
