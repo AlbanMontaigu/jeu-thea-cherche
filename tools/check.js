@@ -5,8 +5,8 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const dir = path.join(__dirname, '..');
 const ctx = {console};
 vm.createContext(ctx);
-const src = ['decor.js', 'decor2.js', 'sprites.js', 'scenes.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-vm.runInContext(src + '\nthis.SCENES=SCENES;this.front=front;this.LEVELS=LEVELS;this.PAL=PAL;this.FRONT=FRONT;this.DETAILS=DETAILS;this.DZONES=DZONES;this.setSeed=v=>{SEED_OFS=v;};', ctx);
+const src = ['decor.js', 'decor2.js', 'sprites.js', 'art/paint.js', 'scenes.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+vm.runInContext(src + '\nthis.SCENES=SCENES;this.front=front;this.LEVELS=LEVELS;this.PAL=PAL;this.FRONT=FRONT;this.DETAILS=DETAILS;this.DZONES=DZONES;this.SPRPOSE=SPRPOSE;this.setSeed=v=>{SEED_OFS=v;};', ctx);
 let bad = 0;
 const keys = new Set();
 ctx.SCENES.forEach((s, i) => {
@@ -28,6 +28,25 @@ ctx.SCENES.forEach((s, i) => {
         for (const z of zonesUsed) if (!P.zones[z]) issues.push(`zone ${z} absente (${o})`);
         for (const [k, z] of Object.entries(P.zones)) for (const r of z.r) if (r.length !== 4 || r.some(n => n < 0 || n > 100 || isNaN(n)) || r[0] >= r[1] || r[2] > r[3]) issues.push(`zone ${k} invalide (${o})`);
         for (const h of P.hides) { if (!s.paint.front[h[2]]) issues.push('cachette peinte inconnue ' + h[2]); if (!P.zones[h[3]]) issues.push('cachette hors zone ' + h[3]); }
+        // supports (25/12/2026) : format valide, chaque zone a un support où poser autre chose que ce qui vole
+        if (!Array.isArray(P.sup) || !P.sup.length) issues.push(`supports absents (${o})`);
+        const pt = a => Array.isArray(a) && a.length === 2 && a.every(n => n >= -5 && n <= 105);
+        for (const [i, q] of (P.sup || []).entries()) {
+          const t = q.t || 'g';
+          if (!['g', 'line', 'air', 'water', 'float'].includes(t)) issues.push(`support ${i} : type ${t} (${o})`);
+          if (!Array.isArray(q.z) || !q.z.length) issues.push(`support ${i} : sans zone (${o})`);
+          if (t === 'line' ? !(Array.isArray(q.l) && q.l.length >= 2 && q.l.every(pt)) : !(q.p ? q.p.length >= 3 && q.p.every(pt) : q.r && q.r.length === 4 && q.r[0] < q.r[1] && q.r[2] < q.r[3]))
+            issues.push(`support ${i} : forme invalide (${o})`);
+          const sv = typeof q.s === 'number' ? [[0, q.s]] : q.s;
+          if (!Array.isArray(sv) || !sv.every(a => a.length === 2 && a[1] > 0) || sv.some((a, j) => j && a[0] <= sv[j - 1][0])) issues.push(`support ${i} : échelle s invalide (${o})`);
+        }
+        const poly = q => q.p || [[q.r[0], q.r[2]], [q.r[1], q.r[2]], [q.r[1], q.r[3]], [q.r[0], q.r[3]]];
+        const inP = (pl, x, y) => { let c = false; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const [a, b] = pl[i], [c2, d] = pl[j]; if ((b > y) !== (d > y) && x < (c2 - a) * (y - b) / (d - b) + a) c = !c; } return c; };
+        const noP = n => Array.isArray(n[0]) ? n : [[n[0], n[2]], [n[1], n[2]], [n[1], n[3]], [n[0], n[3]]];
+        for (const h of P.hides) if (!(P.sup || []).some(q => (q.t || 'g') === 'g' && (q.z || []).includes(h[3]) && inP(poly(q), h[0], h[1]) && !(q.no || []).some(n => inP(noP(n), h[0], h[1]))))
+          issues.push(`cachette ${h[2]} (${h[0]},${h[1]}) hors d'un sol de sa zone (${o})`);
+        for (const z of zonesUsed) if (!(P.sup || []).some(q => (q.z || []).includes(z) && (q.t !== 'air' || q.free)) && !s.pool.filter(e => e[1] === z).every(e => ctx.SPRPOSE[s.paint.spr[e[0]]] === 'fly'))
+          issues.push(`zone ${z} : rien où poser ce qui ne vole pas (${o})`);
       }
       const want = [...s.pool, ...(ctx.DETAILS[s.key] || [])].map(p => p[0]).concat(s.all ? [s.all] : []);
       for (const e of want) if (!s.paint.spr[e] || !has(s.paint.spr[e])) issues.push('autocollant manquant ' + e);

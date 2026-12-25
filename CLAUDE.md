@@ -6,16 +6,16 @@ Migré sur le framework le 29/11/2026 (GSAP 3.15.1 + MotionPathPlugin + canvas-c
 
 ## Fichiers (où chercher)
 
-- `game.js` : **le moteur** — variantes (`variant`, `setup`), placement (`place`, `touchable`), partie (`play`), gigotement (`wiggle`), envol vers la case (`flyTo`, MotionPath), aide sur le bouton 👆 du kit (`aide`, `armHints`, `hint`), fête (`win`, `dance`, `party`), sons synthétisés `AudioContext` (gardés, FRAMEWORK § 7).
+- `game.js` : **le moteur** — variantes (`variant`, `setup`), placement (tableaux peints : `supGeom`, `placeOn`, `arrangePaint` ; repli SVG : `place` ; `touchable`), partie (`play`), gigotement (`wiggle`), envol vers la case (`flyTo`, MotionPath), aide sur le bouton 👆 du kit (`aide`, `armHints`, `hint`), fête (`win`, `dance`, `party`), sons synthétisés `AudioContext` (gardés, FRAMEWORK § 7).
 - `scenes.js` : **contenu** — les tableaux (zones, objets, cachettes), `LEVELS` et `DETAILS` (fouillis du décor par tableau). Données seulement.
 - `decor.js`, `decor2.js` : **dessins** SVG des décors (`DECOR`) et premiers plans (`FRONT`). Gros fichiers : `grep -n`, jamais lus en entier.
 - `style.css` : mise en page et décor (CSS = décor seulement).
 - `index.html` : la page, charge les scripts dans l'ordre (FRAMEWORK § 5).
 - `vendor/` : gsap, MotionPathPlugin (3.15.1), confetti (1.9.4). Jamais ouvert.
 - `thea-kit.js` : copie du kit commun, ne pas modifier ici. Les boutons sont rangés dans la barre du jeu via `TheaKit.dock()`.
-- `art/<tableau>/` : **tableaux peints** (Gemini) — `bg-l.webp` / `bg-p.webp` (fond paysage 21:9 / portrait 2:3), `thumb.webp` (miniature du menu), `paint.json` (zones et cachettes en % de l'image, par orientation ; `k` facultatif : tailles propres au tableau, ex. jouets de la salle de bain). `art/spr/` : bibliothèque commune des autocollants (objets, détails, cachettes), catalogue `tools/sprites.tsv`, génération `tools/sprites.py` qui écrit `sprites.js` (SPR, SPRK, SPRFRONT, PAINT). Les 36 tableaux sont peints depuis le 30/11/2026 (le décor SVG reste le repli et sert à `check.js`).
+- `art/<tableau>/` : **tableaux peints** (Gemini) — `bg-l.webp` / `bg-p.webp` (fond paysage 21:9 / portrait 2:3), `thumb.webp` (miniature du menu), `paint.json` (zones et cachettes en % de l'image, par orientation ; `k` facultatif : tailles propres au tableau, ex. jouets de la salle de bain). `art/spr/` : bibliothèque commune des autocollants (objets, détails, cachettes), catalogue `tools/sprites.tsv`, génération `tools/sprites.py js` qui écrit `sprites.js` (SPR, SPRK, SPRFRONT, SPRPOSE) et `art/paint.js` (SPRB : boîtes opaques ; PAINT : supports des tableaux), appelé par `index.html` avec `?v=<empreinte>` mise à jour par le script : ces données voyagent avec les images (ADD depuis GitHub), le Dockerfile embarqué n'a plus la place (25/12/2026). Les 36 tableaux sont peints depuis le 30/11/2026 (le décor SVG reste le repli et sert à `check.js`).
 - `art-src/` (gitignoré) : planches et consignes Gemini d'origine. `tools/gemini-img.py` (génération, clé dans `~/.openclaw/secrets/`, réponse coupée par le proxy du sandbox → hors sandbox), `tools/cutout.py` (détourage d'une planche en autocollants).
-- `tools/` : les tests, `shot.js` (captures à hasard figé : `node tools/shot.js /tmp/x 1280x800:ferme 800x1280:ferme`). `docs/FRAMEWORK.md` : copie synchronisée du framework.
+- `tools/` : les tests (dont `support-check.js`), `shot.js` (captures à hasard figé : `node tools/shot.js /tmp/x [--sup] [--seed N] [--jpg] 1280x800:ferme 800x1280:ferme`), `grid.py` (fond + grille en % + supports, pour mesurer). `docs/FRAMEWORK.md` : copie synchronisée du framework.
 
 ## Règles du moteur
 
@@ -39,17 +39,23 @@ Validé par Alban le 29/11/2026 sur la ferme (n° 0) : « très détaillé comme
 - **Même dynamique qu'avant** : tirage, cachettes, fouillis, gigotement, envol vers la case, indices, paliers, miroir.
 - **Une cible n'est pas plus grosse que les autres** : elle ne doit jamais se repérer à sa taille (ni taille pleine « facile », ni pour l'objet caché).
 - **Ça se fond dans le décor, logiquement et naturellement, tout en restant cliquable** :
-  - échelle naturelle : taille relative par autocollant (`paint.k`, vache = 1 ; souris, poussin, œuf, abeille ≈ 0,4) × perspective (`depth`, `PAINT_DEPTH` : 0,4 au fond d'une zone de sol → 1,2 devant, Alban 06/12/2026 ; image jamais sous 0,3 × `size`) ;
+  - échelle naturelle (Alban 25/12/2026 : « cohérent en taille, proportion ») : taille vue = échelle `s` du support à cet endroit (taille d'un adulte, calée sur le décor peint voisin, perspective comprise) × taille relative (`SPRK` de `tools/sprites.tsv`, adulte ≈ 1, revue : ours > biche > renard > hérisson > coccinelle ; `paint.k` pour un tableau : jouets) × 0,9–1,1. Place refusée si l'objet y ferait < 3 vmin (`MINV`, il va plus devant) ou > 22 vmin (`MAXV`, plus au fond) : à profondeur égale l'ordre des tailles est toujours celui de la vie ;
   - **teinte du tableau** : `paint.teinte` (filtre CSS, `TEINTE`/`TEINTES` dans `scenes.js`, défaut « jour ») posé en `--teinte` sur `#scene` pour objets, fouillis et cachettes ; ombre douce (`rgba(50,30,10,.22)`), jamais de halo sombre. L'objet trouvé (`.flyer`, case) garde ses vraies couleurs ;
   - rangés du fond vers l'avant (ce qui est devant cache ce qui est derrière) ;
-  - debout (± 4°), seul ce qui vole penche ; tournés à gauche ou à droite au hasard ;
-  - au bon endroit : animaux de mare dans l'eau, oiseaux / ballon / papillons dans le ciel, rien de lourd en l'air ;
+  - debout (± 3°), seul ce qui vole penche ; tournés à gauche ou à droite au hasard ;
+  - **rien ne flotte** (Alban 25/12/2026 : « pas d'écureuil qui flotte en l'air ») : tout est posé sur un **support** peint (voir « Supports » ci-dessous) par le bas réel de son autocollant ; seul ce qui vole (`fly` dans `sprites.tsv`) va en l'air ; cachettes et fouillis suivent les mêmes règles (buisson sur l'herbe pas sur la route, nid sur une branche) ;
   - **cliquable** : la boîte de l'objet (zone de tape) ne descend jamais sous `paint.minTap` (7,5 vmin de police ≈ 12 vmin de cible, FRAMEWORK § 3) ; seule l'image y est réduite (`--k` sur l'`<img>`, jamais de transform CSS sur `.item`).
-- Aucun objet coupé par le bord : `paintMap` garde une marge d'un demi-objet.
+- Aucun objet coupé par le bord : la partie vue reste dans la scène, la zone de tape aussi pour l'essentiel ; un support hors du recadrage n'est pas utilisé.
 
 ### Moteur (game.js)
-- `paint` dans la scène (posé en fin de `scenes.js` depuis `PAINT[clé]` = `art/<clé>/paint.json`) : `dir`, `l`/`p` (`w`, `h`, `zones`, `hides` **en % de l'image**), `front` (forme de cachette → image), `spr` (emoji → image), `k` (taille relative), `minTap`. `zones`/`hides` de la scène = celles de `l` (pour `check.js`).
-- `paintMap` : image → % de la scène (recadrage cover, zones rognées à la partie visible). `geom` : zones + miroir, recalculé à chaque `resize`. `arrange` : cachettes, objets restants et fouillis (au début et après `resize`). `glyph` : emoji ou `<img>`. `depth` : perspective.
+- `paint` dans la scène (posé en fin de `scenes.js` depuis `PAINT[clé]` = `art/<clé>/paint.json`) : `dir`, `l`/`p` (`w`, `h`, `sup`, `hides` **en % de l'image**), `front` (forme de cachette → image), `spr` (emoji → image), `k` (taille relative), `g` (facteur global facultatif), `minTap`. `zones` de chaque orientation = rectangles englobants des supports, déduits dans `scenes.js` (variante « trouve tous les … », `check.js`).
+- `supGeom` (dans `geom`, à chaque `resize`) : supports en px de la scène (recadrage cover, miroir). `arrangePaint` : cachettes, objets restants, puis `decoratePaint` (fouillis). `placeOn` : tire un support compatible (`supsFor` : zone, `fly`/`hang`, `kmax`) au prorata de sa place visible, un point dessus (ou au pied d'un voisin), la taille vue, l'ancrage (`metrics` + `anchorAt`, boîte opaque `SPRB`), refuse hors cadre / emprise hors du support / trop petit ou trop grand, garde la place la plus libre. Rangés du fond vers l'avant par leur point d'appui. `glyph` : emoji ou `<img>`.
+
+### Supports (`paint.json`, `sup`, par orientation, en % de l'image ; 25/12/2026)
+- `t` : `g` sol ou plateau vu en perspective (polygone `p` ou rectangle `r`, exclusions `no` en rectangles ou polygones : ruisseau, route, banc ; les deux pieds dedans), `line` dessus d'une branche, étagère, rebord, toit, clôture (polyligne `l`), `air` (seul ce qui vole ; `free: true` = sans pesanteur, l'espace), `water` (sous l'eau, ancré au centre), `float` (surface, ligne de flottaison).
+- `z` : zones du `pool` / de `DETAILS` acceptées ; `kmax` : taille relative maxi (branche fine .3, étagère .4) ; `s` : taille d'un adulte en % de la hauteur de l'image, nombre ou `[[y, s], …]` (perspective).
+- `hides` : `[x, y, forme, zone]`, y = **pied** de la cachette, sur un `g` de sa zone ; l'objet caché se tient juste derrière, le buisson fait 60 % de sa hauteur (seul ce qui en dépasse s'y cache).
+- Pose par autocollant : 5e colonne de `tools/sprites.tsv` (`fly`, `hang`, `swim`, `float`) → `SPRPOSE` ; boîte opaque calculée → `SPRB` (`python3 tools/sprites.py js`).
 - Images servies hors Dockerfile : `deploy.py` les ajoute par `ADD` depuis GitHub (dépôt public) au commit HEAD, somme sha256 → **committer ET pousser `art/` avant `deploy.py`** (il refuse sinon).
 
 ### Recette d'un nouveau tableau peint
@@ -57,13 +63,14 @@ Validé par Alban le 29/11/2026 sur la ferme (n° 0) : « très détaillé comme
 2. `python3 tools/gemini-img.py OUT.png --ratio 21:9 < bg-l.txt`, puis portrait `--ratio 2:3 --ref bg-l.png`. **Hors sandbox** : le proxy du sandbox coupe la réponse (~13 Mo) → `IncompleteRead`. Regarder l'image : refaire si un animal s'y est glissé ou si c'est trop aéré.
 3. Planches d'autocollants : grille 4×3 (ou 4×4), fond **blanc uni**, ordre imposé, « **NO white sticker border, NO die-cut outline** » (sinon liseré blanc qui fait « collé »), contour brun continu, sujets bien séparés. Puis `python3 tools/cutout.py planche.png 4 3 /tmp/x noms… [--holes panier,seau]` (`--holes` vide l'intérieur des anses ; jamais pour un œuf ou un cygne). Contrôler le détourage sur fond vert.
 4. Fonds en webp (`bg-l` 2560 px, `bg-p` 1600 px, q80 ≈ 0,5 Mo chacun) + autocollants dans `art/<tableau>/`.
-5. Zones et cachettes **en % de l'image**, mesurées sur l'image (sol, ciel, eau ; `avoid` sur la mare), `k` pour chaque autocollant, `DETAILS` du tableau limité aux détails qui ont une image.
-6. Tests : `check.js`, `play-check.js --only N`, `layout-check.js`, puis **captures** tablette paysage / portrait / téléphone et rotation en pleine partie (le rendu se juge à l'œil). Envoyer les captures à Alban avant de passer au tableau suivant.
+5. Supports et cachettes **en % de l'image**, mesurés en regardant chaque fond (`python3 tools/grid.py <tableau> l|p [--zoom x0,x1,y0,y1]` : grille graduée + supports dessinés) : sols (polygones, exclusions), branches / étagères / rebords (lignes, `kmax`), air, eau ; échelle `s` calée sur un élément peint de taille connue (porte, banc, clôture, bocal). Taille relative de chaque nouvel autocollant (et sa pose) dans `sprites.tsv`, `DETAILS` du tableau limité aux détails qui ont une image. `python3 tools/sprites.py js`.
+6. Tests : `check.js`, `support-check.js --only <tableau>`, `play-check.js --only N`, `layout-check.js`, puis **captures** (`node tools/shot.js DOSSIER --sup 1280x800:<tableau>:3 800x1280:<tableau>:3` : supports et points d'appui dessinés ; puis sans `--sup`) tablette paysage / portrait / téléphone et rotation en pleine partie (le rendu se juge à l'œil). Envoyer les captures à Alban avant de passer au tableau suivant.
 
 ## Tester (obligatoire avant mise en ligne)
 
 - Ouvrir un tableau précis : `index.html#s=N` (0 à 35) ; forcer une variante : `#s=N&f=1&p=snow&t=2&r=5&a=1` (miroir, ambiance, palier, tirage, mode série).
-- `node tools/check.js 2>&1 | tail -3` : cohérence du contenu (sans navigateur).
+- `node tools/check.js 2>&1 | tail -3` : cohérence du contenu (sans navigateur), format des supports, cachettes posées sur un sol de leur zone.
+- `node tools/support-check.js [--only foret] [--full] 2>&1 | tail -20` : vraisemblance du placement (chaque objet et détail sur un support compatible, rien qui ne vole en l'air, ordre des tailles à profondeur égale), 3 tirages × paysage + portrait ; `(borné:…)` = objets sans place à leur taille vraie. ~1 min pour tout.
 - `node tools/play-check.js [--only 0,5] 2>&1 | tail -20` : partie complète au doigt, 36 tableaux × 3 réglages × 2 écrans (mauvaise tape, bonnes tapes, ▶️, étoile, indice, changement d'écran en plein vol). ~4 min.
 - `node tools/layout-check.js 2>&1 | tail -20` : 7 tailles d'écran, 36 tableaux, aucun bouton du kit hors de la barre, rien ne se chevauche.
 - `node ../jeux-thea/tools/perf-check.js . 2>&1 | tail -30` : fluidité sur la tablette (scénario `tools/perf-scenario.js` : accueil, départ, repos, jeu, aide 👆, fête ; FRAMEWORK § 17).

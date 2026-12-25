@@ -102,6 +102,7 @@ function geom(c, s, v, W, H){
   // peint : tout est dans paint.json
   for(const [k, z] of Object.entries(s.paint ? {} : s.dzones || DZONES[s.key] || {})) c.dzones[k] = {r: z.r.map(fr)};
   c.hides = (src.hides || []).map(h => [Math.min(94, Math.max(6, F(h[0]) + (v.seed ? Math.random()*8 - 4 : 0))), h[1], h[2], h[3]]);
+  if(s.paint) c.G = supGeom(s.paint, W, H, v.flip);   // supports (branches, sol, étagères…) en px de la scène
 }
 function setup(s, v, W, H){
   const c = cfg(s);
@@ -215,14 +216,18 @@ function play(i){
   if(s.all){ targets = Array(s.count).fill([s.all, s.allZone]); rest = shuffle(s.pool.filter(e => e[0] !== s.all)); }
   else { const p = shuffle(s.pool.slice()); targets = p.slice(0, s.n); rest = p.slice(s.n); }
   const list = targets.map((e,k) => ({e:e[0], z:e[1], t:true, k}));
-  for(let k=0; k<s.d; k++){ const e = rest[k % rest.length]; list.push({e:e[0], z:e[1], t:false}); }
+  // zmax (scenes.js) : nombre maxi d'objets d'une zone (une route ne tient que quelques véhicules à leur vraie taille)
+  const inZ = z => list.filter(x => x.z === z).length;
+  for(let k=0, j=0; k<s.d && j<s.d*3; j++){ const e = rest[j % rest.length];
+    if(s.zmax && s.zmax[e[1]] !== undefined && inZ(e[1]) >= s.zmax[e[1]]) continue;
+    list.push({e:e[0], z:e[1], t:false}); k++; }
 
   items = list.map(it => {
     const el = document.createElement('span');
     el.className = 'item'; el.innerHTML = glyph(s, it.e);
     const easy = it.t && s.lvl < 2;
     // peint : un animal tient debout sur le sol (± 4°, seul ce qui vole penche) et regarde d'un côté ou de l'autre
-    const tilt = s.paint ? (it.z === 'sky' ? 14 : 4) : easy ? 0 : 14;
+    const tilt = s.paint ? (poseOf(s, it.e) === 'fly' ? 12 : 3) : easy ? 0 : 14;
     const rot = +((Math.random()*2-1) * tilt).toFixed(1);
     const mir = Math.random() < (s.paint ? .5 : it.t ? (s.lvl >= 2 ? .3 : 0) : .4) ? -1 : 1;
     // pose de repos : centré sur son point, penché, parfois en miroir (le gigotement y revient)
@@ -242,25 +247,12 @@ function play(i){
   });
   updateCurrent(); armHints();
 }
-/* Perspective d'un tableau peint (Alban, 06/12/2026 : « quand ils sont loin ils doivent être plus petits ») :
-   dans une zone haute (sol), PAINT_DEPTH[0] tout au fond → PAINT_DEPTH[1] tout devant, sur toute la hauteur de
-   la zone (ses rectangles réunis) ; une zone basse (ciel, mare, étagère) reste à 1. */
-const PAINT_DEPTH = [.4, 1.2];
-function depth(zone, y){
-  const y0 = Math.min(...zone.r.map(r => r[2])), y1 = Math.max(...zone.r.map(r => r[3]));
-  return y1 - y0 >= 12 ? PAINT_DEPTH[0] + (PAINT_DEPTH[1] - PAINT_DEPTH[0]) * Math.min(1, Math.max(0, (y - y0) / (y1 - y0))) : 1;
-}
-/* Taille relative d'un autocollant dans SON tableau : le plus grand objet du pool vaut 1 (une cuisine n'est pas
-   minuscule parce qu'une vache serait plus grande) ; jamais sous 0,4 (un objet reste lisible, la tape a minTap). */
-function kOf(s, e){
-  if(!s.kmax) s.kmax = Math.max(...s.pool.map(p => s.paint.k[p[0]] || .5));
-  return Math.max(.4, Math.min(1.1, (s.paint.k[e] || .5) / s.kmax));
-}
 const paintBg = (W, H) => `${S.paint.dir}/bg-${orient(W, H)}.webp`;
 
 /* Place les objets pas encore trouvés, les cachettes et le fouillis dans la scène (W×H px). Appelé au début de
    la partie, et de nouveau pour un tableau peint quand l'écran change de taille ou d'orientation. */
 function arrange(W, H){
+  if(S.paint) return arrangePaint(W, H);
   const s = S, live = items.filter(it => !it.found);
   const minPx = s.size/100 * Math.min(innerWidth, innerHeight) * 1.0;
   const placed = [];
@@ -273,30 +265,244 @@ function arrange(W, H){
     const it = tgt || shuffle(free.filter(x => !x.t))[0];
     if(it) hidden.set(it, {x:h[0] + (Math.random()*4-2), y:h[1] - 4});
   });
-  // premier plan des cachettes : SVG du décor, ou autocollant peint dont le haut passe juste sous le centre de l'objet
-  $('#frontwrap').innerHTML = !s.hides.length ? '' : !s.paint ? front(s.hides, s.pal) :
-    s.hides.map(h => `<img class="hide" alt="" src="art/spr/${s.paint.front[h[2]]}.webp" ` +
-      `style="left:${h[0]}%;top:calc(${h[1] - 4}% + ${(s.size * .1).toFixed(2)}vmin);height:${(s.size * 1.6).toFixed(2)}vmin">`).join('');
+  $('#frontwrap').innerHTML = s.hides.length ? front(s.hides, s.pal) : '';   // premier plan des cachettes (SVG du décor)
   hidden.forEach(p => placed.push(p));
   live.forEach(it => {   // les cibles d'abord : elles ont les meilleures places
     const pos = hidden.get(it) || place(s.zones[it.z], W, H, placed, minPx);
     if(!hidden.has(it)) placed.push(pos);
     it.el.style.left = pos.x + '%'; it.el.style.top = pos.y + '%';
-    if(s.paint){
-      // échelle naturelle : taille relative de l'autocollant × perspective ; la boîte (zone de tape) ne descend
-      // pas sous minTap, l'image y est réduite (--k, sur l'<img> : GSAP anime la boîte, pas l'image)
-      const vis = Math.max(s.size * .3, s.size * it.f * kOf(s, it.e) * depth(s.zones[it.z], pos.y)), box = Math.max(vis, s.paint.minTap);
-      it.el.style.fontSize = box.toFixed(2) + 'vmin';
-      it.el.style.setProperty('--k', (vis / box).toFixed(3));
-    } else it.el.style.fontSize = s.size * (hidden.has(it) ? 1 : it.f) + 'vmin';
+    it.el.style.fontSize = s.size * (hidden.has(it) ? 1 : it.f) + 'vmin';
     it.x = pos.x; it.y = pos.y;
   });
-  // peint : du fond vers l'avant (ce qui est devant cache ce qui est derrière) ; sinon au hasard
-  (s.paint ? live.slice().sort((a, b) => a.y - b.y) : shuffle(live.slice())).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
+  shuffle(live.slice()).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
   // un objet à trouver n'est jamais entièrement recouvert par un autre (petit écran, palier max) : il passe devant
   for(let pass = 0; pass < 2; pass++)
     live.filter(it => it.t && !touchable(it.el)).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
   decorate(s, W, H, minPx);
+}
+
+/* ---------- Tableaux peints : supports (Alban, 25/12/2026 : « pas d'écureuil qui flotte en l'air ») ----------
+   Chaque fond a, par orientation, ses SUPPORTS (paint.json « sup », en % de l'image) : là où une chose peut
+   vraiment être posée. Un objet, un détail ou une cachette n'est jamais ailleurs.
+     t  : g (sol, polygone « p » ou rectangle « r »), line (branche, étagère, rebord, toit : polyligne « l »),
+          air (seul ce qui vole : SPRPOSE fly), water (sous l'eau : on y nage), float (surface de l'eau)
+     z  : zones du pool / de DETAILS acceptées ; kmax : taille relative maximale (branche fine : pas d'ours)
+     s  : échelle = taille en % de la hauteur de l'image d'un objet de taille relative 1 (un adulte debout) à cet
+          endroit, nombre ou [[y, s], …] (interpolé selon y) ; calée sur le décor peint voisin (banc, porte…)
+     no : exclusions, rectangle [x0, x1, y0, y1] ou polygone (ruisseau, banc…) ; free : air sans pesanteur (espace)
+   Ancrage : bas réel de l'autocollant (SPRB) sur le sol ou la ligne ; centre en l'air et sous l'eau ; ligne de
+   flottaison en surface ; haut sous une branche pour ce qui pend (hang). Taille vue = s × k (SPRK, paint.k) × g
+   (paint.g, défaut 1) : à profondeur égale, l'ordre des tailles est celui de la vie. Seule la zone de tape a un
+   minimum (minTap) ; une place où l'objet serait illisible (< MINV) est refusée, il va plus devant. */
+const MINV = 3, MINV_D = 2, MAXV = 22;   // taille vue mini (objet, détail) et maxi, en vmin : hors de ces bornes, la place est refusée
+const poseOf = (s, e) => (typeof SPRPOSE !== 'undefined' && SPRPOSE[s.paint.spr[e]]) || '';
+const kOf = (s, e) => s.paint.k[e] || .5;
+function supGeom(paint, W, H, flip){
+  const o = orient(W, H), P = paint[o], k = Math.max(W / P.w, H / P.h), dw = P.w * k, dh = P.h * k;
+  const ox = (W - dw) / 2, oy = (H - dh) / 2;
+  const X = x => { const v = ox + x / 100 * dw; return flip ? W - v : v; }, Y = y => oy + y / 100 * dh;
+  const sfn = sv => {   // échelle (px par unité de taille relative) à la hauteur y (px de la scène)
+    const tab = typeof sv === 'number' ? [[0, sv]] : sv;
+    return y => { const yi = (y - oy) / dh * 100; let v = tab[0][1];
+      for(let i = 0; i < tab.length; i++){
+        if(yi >= tab[i][0]) v = tab[i][1];
+        if(i && yi >= tab[i-1][0] && yi < tab[i][0]) { const a = tab[i-1], b = tab[i]; v = a[1] + (b[1]-a[1]) * (yi-a[0]) / (b[0]-a[0]); }
+      }
+      return v / 100 * dh; };
+  };
+  const sup = (P.sup || []).map((q, i) => {
+    const t = q.t || 'g', g = {i, t, z: q.z || [], kmax: q.kmax, free: !!q.free, s: sfn(q.s)};
+    if(t === 'line'){
+      g.pts = q.l.map(p => [X(p[0]), Y(p[1])]);
+      g.len = 0; g.cum = [0];
+      for(let j = 1; j < g.pts.length; j++){ g.len += Math.hypot(g.pts[j][0]-g.pts[j-1][0], g.pts[j][1]-g.pts[j-1][1]); g.cum.push(g.len); }
+      g.x0 = Math.min(...g.pts.map(p => p[0])); g.x1 = Math.max(...g.pts.map(p => p[0]));
+      const vis = Math.max(0, Math.min(W, g.x1) - Math.max(0, g.x0)) / Math.max(1, g.x1 - g.x0);
+      g.w = g.len * vis * g.s(g.pts[0][1]) * .5;
+    } else {
+      const poly = q.p || [[q.r[0], q.r[2]], [q.r[1], q.r[2]], [q.r[1], q.r[3]], [q.r[0], q.r[3]]];
+      g.poly = poly.map(p => [X(p[0]), Y(p[1])]);
+      // exclusions : rectangle [x0, x1, y0, y1] ou polygone [[x, y], …] (ruisseau, banc, mare…)
+      g.no = (q.no || []).map(r => Array.isArray(r[0]) ? {poly: r.map(p => [X(p[0]), Y(p[1])])} :
+        {poly: [[X(r[0]), Y(r[2])], [X(r[1]), Y(r[2])], [X(r[1]), Y(r[3])], [X(r[0]), Y(r[3])]]});
+      const xs = g.poly.map(p => p[0]), ys = g.poly.map(p => p[1]);
+      g.bb = [Math.max(0, Math.min(...xs)), Math.min(W, Math.max(...xs)), Math.max(0, Math.min(...ys)), Math.min(H, Math.max(...ys))];
+      let ar = 0; for(let j = 0, n = g.poly.length; j < n; j++){ const a = g.poly[j], b = g.poly[(j+1) % n]; ar += a[0]*b[1] - b[0]*a[1]; }
+      const bba = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) || 1;
+      g.w = Math.max(0, g.bb[1] - g.bb[0]) * Math.max(0, g.bb[3] - g.bb[2]) * Math.abs(ar / 2) / bba;
+    }
+    return g;
+  });
+  const hides = (P.hides || []).map(h => ({x: X(h[0]), y: Y(h[1]), form: h[2], z: h[3]}));
+  return {sup, hides, dh, W, H};
+}
+function inPoly(g, x, y){
+  let c = false;
+  for(let i = 0, j = g.poly.length - 1; i < g.poly.length; j = i++){
+    const [xi, yi] = g.poly[i], [xj, yj] = g.poly[j];
+    if((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c && !(g.no || []).some(n => inPoly(n, x, y));
+}
+// point d'un support : au hasard, ou près d'un voisin (near : {x, y} ancre, r rayon px)
+function supPoint(g, near){
+  if(g.t === 'line'){
+    let d = near ? null : Math.random() * g.len;
+    if(near){   // abscisse curviligne du voisin, ± r
+      let best = 1e9;
+      for(let j = 1; j < g.pts.length; j++){ const a = g.pts[j-1], b = g.pts[j], L = g.cum[j] - g.cum[j-1] || 1;
+        const u = Math.max(0, Math.min(1, ((near.x-a[0])*(b[0]-a[0]) + (near.y-a[1])*(b[1]-a[1])) / (L*L)));
+        const dd = Math.hypot(a[0] + u*(b[0]-a[0]) - near.x, a[1] + u*(b[1]-a[1]) - near.y);
+        if(dd < best){ best = dd; d = g.cum[j-1] + u*L; } }
+      d = Math.max(0, Math.min(g.len, d + (Math.random() < .5 ? -1 : 1) * near.r * (.6 + Math.random()*.5)));
+    }
+    let j = 1; while(j < g.pts.length - 1 && g.cum[j] < d) j++;
+    const a = g.pts[j-1], b = g.pts[j], u = (d - g.cum[j-1]) / ((g.cum[j] - g.cum[j-1]) || 1);
+    return {x: a[0] + u*(b[0]-a[0]), y: a[1] + u*(b[1]-a[1])};
+  }
+  for(let t = 0; t < 24; t++){
+    const p = near ? {x: near.x + (Math.random() < .5 ? -1 : 1) * near.r * (.6 + Math.random()*.5), y: near.y + near.r * (.05 + Math.random()*.3)}
+      : {x: g.bb[0] + Math.random() * (g.bb[1] - g.bb[0]), y: g.bb[2] + Math.random() * (g.bb[3] - g.bb[2])};
+    if(inPoly(g, p.x, p.y)) return p;
+    if(near) return null;
+  }
+  return null;
+}
+// tient sur la ligne : l'objet ne déborde pas de plus d'un tiers au-delà du bout de la branche ou de l'étagère
+const fitsLine = (g, x, w) => x - w * .2 >= g.x0 && x + w * .2 <= g.x1 && w <= (g.x1 - g.x0) * 1.3;
+/* Mesures d'un autocollant à la taille vue V (px, plus grande dimension de sa partie opaque) : corps de police F
+   (≥ boxMin, la zone de tape), réduction kk de l'image (--k), et décalages de sa boîte opaque depuis le centre. */
+function metrics(name, V, boxMin){
+  const b = (typeof SPRB !== 'undefined' && SPRB[name]) || [1, 0, 0, 1, 1];
+  const a = b[0], rw = a > 1.4/1.2 ? 1.4 : 1.2 * a, rh = a > 1.4/1.2 ? 1.4 / a : 1.2;   // <img> 1.4em × 1.2em, contain
+  const D = Math.max(rw * (b[3] - b[1]), rh * (b[4] - b[2]));
+  const F = Math.max(boxMin, V / D), kk = V / (D * F), e = kk * F;
+  return {F, kk, cx: e * rw * ((b[1] + b[3]) / 2 - .5), top: e * rh * (b[2] - .5), bot: e * rh * (b[4] - .5),
+    w: e * rw * (b[3] - b[1]), h: e * rh * (b[4] - b[2]), bw: 1.4 * F, bh: 1.2 * F};
+}
+// centre de l'élément pour que son ancre (bas, centre, flottaison, haut) soit sur le point du support
+function anchorAt(g, pose, m, p, mir){
+  const fy = g.t === 'air' || g.t === 'water' ? (m.top + m.bot) / 2 : g.t === 'float' ? m.top + .72 * (m.bot - m.top)
+    : pose === 'hang' && g.t === 'line' ? m.top : m.bot;
+  return {x: p.x - mir * m.cx, y: p.y - fy};
+}
+// supports qui acceptent cet emoji de cette zone : ce qui ne vole pas n'est jamais en l'air ; ce qui vole y va de préférence
+function supsFor(s, G, e, z, isDet){
+  const pose = poseOf(s, e), k = kOf(s, e), fly = pose === 'fly' || (isDet && LOOSE.has(e));
+  let L = G.sup.filter(g => g.w > 0 && g.z.includes(z) && (g.t !== 'air' || fly || g.free) && (pose !== 'hang' || g.t === 'line') && !(g.kmax < k));
+  if(fly && !isDet && L.some(g => g.t === 'air')) L = L.filter(g => g.t === 'air');
+  return L;
+}
+const pickW = L => { let r = Math.random() * L.reduce((a, g) => a + g.w, 0); for(const g of L){ r -= g.w; if(r <= 0) return g; } return L[L.length-1]; };
+/* Place un objet ou un détail : o = {e, z, f, mir, det, near?} → {g, ax, ay, x, y (centre px), V, m} ou null.
+   Refuse : hors d'un support compatible, trop petit (illisible), hors cadre ; puis prend la place la plus libre. */
+function placeOn(s, o, placed, sep){
+  const G = s.G, vm = vmin(), L = supsFor(s, G, o.e, o.z, o.det), name = s.paint.spr[o.e], k = kOf(s, o.e);
+  if(!L.length) return null;
+  const box = o.det ? 0 : s.paint.minTap * vm, floor = (o.det ? MINV_D : MINV) * vm, tier = 1 - s.v.tier * .05, gg = s.paint.g || 1;
+  let best = null, bestR = -1;
+  for(let t = 0; t < (o.det ? 30 : 160); t++){
+    const nb = o.near && o.near.length && Math.random() < .5 ? o.near[Math.random()*o.near.length|0] : null;
+    const g = nb ? nb.g : pickW(L);
+    if(nb && !L.includes(g)) continue;
+    const p = supPoint(g, nb && {x: nb.ax, y: nb.ay, r: nb.V * .7});
+    if(!p) continue;
+    let V = g.s(p.y) * k * o.f * tier * gg;
+    // trop petit ici (trop au fond) : il va plus devant ; trop grand (tout devant, il cacherait la scène) : plus au fond
+    if((V < floor || V > MAXV * vm) && t < (o.det ? 30 : 120)) continue;
+    V = Math.min(MAXV * vm, Math.max(floor, V));
+    const m = metrics(name, V, box);
+    if(g.t === 'line' && !fitsLine(g, p.x, m.w)) continue;
+    const c = anchorAt(g, poseOf(s, o.e), m, p, o.mir);
+    const mg = .5 * vm, cy = c.y + (m.top + m.bot) / 2, cx = c.x + o.mir * m.cx;   // centre de la partie vue
+    // l'emprise aussi : les deux pieds sur le sol (pas un rondin à cheval sur le ruisseau), le corps dans l'air ou l'eau
+    if(g.poly && (g.t === 'g' || g.t === 'float' ? !inPoly(g, p.x - m.w * .35, p.y) || !inPoly(g, p.x + m.w * .35, p.y)
+      : [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([a, b]) => !inPoly(g, cx + a * m.w * .3, cy + b * m.h * .3)))) continue;
+    if(cx - m.w/2 < mg || cx + m.w/2 > G.W - mg || cy - m.h/2 < mg || cy + m.h/2 > G.H - mg) continue;
+    if(!o.det && (c.x < m.bw * .3 || c.x > G.W - m.bw * .3 || c.y < m.bh * .3 || c.y > G.H - m.bh * .3)) continue;   // la zone de tape reste dans la scène
+    let r = Infinity;
+    for(const q of placed) r = Math.min(r, Math.hypot(cx - q.cx, cy - q.cy) / (sep * (V + q.V) / 2 || 1));
+    if(o.clear && !o.clear(cx, cy)) continue;
+    const res = {g, ax: p.x, ay: p.y, x: c.x, y: c.y, cx, cy, V, m};
+    if(r >= 1) return res;
+    if(r > bestR){ bestR = r; best = res; }
+  }
+  return o.det ? null : best;
+}
+// échelle au pied d'une cachette : le support de sol de sa zone qui la contient, sinon le plus proche
+function hideScale(G, h){
+  const L = G.sup.filter(g => g.z.includes(h.z) && g.t !== 'air');
+  const g = L.find(g => g.poly && inPoly(g, h.x, h.y)) || L[0];
+  return g ? g.s(h.y) : .1 * G.dh;
+}
+function arrangePaint(W, H){
+  const s = S, G = s.G, vm = vmin(), live = items.filter(it => !it.found), placed = [];
+  scene.querySelectorAll('.deco').forEach(e => e.remove());
+  /* Cachettes : posées par leur bas sur le sol ; l'objet caché se tient juste derrière, à la même profondeur,
+     et le buisson fait 60 % de sa hauteur (il en dépasse à moitié). */
+  const hidden = new Map(), fronts = [], gg = s.paint.g || 1, tier = 1 - s.v.tier * .05;
+  shuffle(G.hides.filter(h => h.x > W * .06 && h.x < W * .94 && h.y > H * .1 && h.y < H * .98)).forEach(h => {
+    const sc = hideScale(G, h) * gg, fname = s.paint.front[h.form], fb = SPRB[fname] || [1, 0, 0, 1, 1];
+    // seul ce qui dépasse d'un buisson à sa taille (≥ 35 % d'un adulte à cette profondeur) s'y cache
+    const size = it => { const V = Math.max(MINV * vm, Math.min(MAXV * vm, sc * kOf(s, it.e) * it.f * tier)); return {V, m: metrics(s.paint.spr[it.e], V, s.paint.minTap * vm)}; };
+    const free = live.filter(it => !hidden.has(it) && it.z === h.z && poseOf(s, it.e) !== 'fly' && size(it).m.h >= .35 * sc);
+    const tgt = Math.random() < s.hideTarget ? free.find(it => it.t) : null;
+    const it = tgt || shuffle(free.filter(x => !x.t))[0];
+    let hx = h.x;
+    if(s.v.seed){ const j = hx + (Math.random()*2 - 1) * 2 * vm; if(G.sup.some(g => g.poly && g.z.includes(h.z) && inPoly(g, j, h.y))) hx = j; }
+    let bh = sc * .45;   // buisson seul : un peu moins de la moitié d'un adulte
+    if(it){
+      const {V, m} = size(it);
+      bh = Math.max(.22 * sc, .6 * m.h);
+      const c = anchorAt({t: 'g'}, '', m, {x: hx, y: h.y - .1 * bh}, it.mir);
+      hidden.set(it, {x: c.x, y: c.y, cx: c.x + it.mir * m.cx, cy: c.y + (m.top + m.bot) / 2, ax: hx, ay: h.y - .1 * bh, V, m, hide: h});
+    }
+    const ih = bh / (fb[4] - fb[2]), iw = ih * fb[0];
+    fronts.push(`<img class="hide" alt="" src="art/spr/${fname}.webp" style="left:${(hx - iw * ((fb[1] + fb[3]) / 2 - .5)).toFixed(1)}px;` +
+      `top:${(h.y - ih * fb[4]).toFixed(1)}px;height:${ih.toFixed(1)}px">`);
+  });
+  $('#frontwrap').innerHTML = fronts.join('');
+  hidden.forEach(p => placed.push(p));
+  live.forEach(it => {   // les cibles d'abord : elles ont les meilleures places
+    const pos = hidden.get(it) || placeOn(s, {e: it.e, z: it.z, f: it.f, mir: it.mir}, placed, .9) ||
+      {x: W/2, y: H/2, cx: W/2, cy: H/2, ay: H/2, V: MINV * vm, m: metrics(s.paint.spr[it.e], MINV * vm, s.paint.minTap * vm)};
+    if(!hidden.has(it)) placed.push(pos);
+    it.el.style.left = (pos.x / W * 100) + '%'; it.el.style.top = (pos.y / H * 100) + '%';
+    it.el.style.fontSize = pos.m.F.toFixed(1) + 'px';
+    it.el.style.setProperty('--k', pos.m.kk.toFixed(3));
+    Object.assign(it, {x: pos.cx / W * 100, y: pos.cy / H * 100, ax: pos.ax, ay: pos.ay, g: pos.g, hide: pos.hide, V: pos.V});
+  });
+  // du fond vers l'avant : rangés par leur point d'appui (ce qui est devant cache ce qui est derrière)
+  live.slice().sort((a, b) => a.ay - b.ay).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
+  for(let pass = 0; pass < 2; pass++)
+    live.filter(it => it.t && !touchable(it.el)).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
+  decoratePaint(s, W, H, placed);
+}
+/* Fouillis d'un tableau peint : mêmes supports et mêmes règles que les objets (rien de lourd en l'air), une bonne part
+   au pied d'un voisin du même support ; ceux de devant (detFront) ne couvrent jamais le centre d'un objet. */
+function decoratePaint(s, W, H, placed){
+  const vm = vmin(), back = [], dPlaced = [];
+  const det = (DETAILS[s.key] || []).filter(e => e[0] !== s.all && s.paint.spr[e[0]]);
+  const clear = (x, y) => items.every(it => it.found || Math.hypot(x - it.x / 100 * W, y - it.y / 100 * H) >= Math.max(it.V * .6, s.paint.minTap * vm * .5));
+  const nearOf = items.filter(it => !it.found && it.g).map(it => ({g: it.g, ax: it.ax, ay: it.ay, V: it.V}));
+  for(let n = 0, fails = 0; n < s.det && fails < 12 && det.length; n++){
+    const [e, z] = det[Math.random()*det.length|0];
+    const front = Math.random() < s.detFront, loose = LOOSE.has(e), mir = Math.random() < (loose ? .5 : .3) ? -1 : 1;
+    const pos = placeOn(s, {e, z, f: front ? .7 + Math.random()*.2 : .85 + Math.random()*.25, mir, det: true,
+      near: [...nearOf, ...dPlaced].filter(q => q.g.z.includes(z)), clear: front ? clear : null}, [...placed, ...dPlaced], .55);
+    if(!pos){ fails++; continue; }
+    dPlaced.push(pos);
+    const el = document.createElement('span');
+    el.className = 'deco' + (front ? ' front' : ''); el.innerHTML = glyph(s, e);
+    el.style.left = (pos.x / W * 100) + '%'; el.style.top = (pos.y / H * 100) + '%';
+    el.style.fontSize = pos.m.F.toFixed(1) + 'px';
+    const rot = +((Math.random()*2-1) * (loose ? 70 : 3)).toFixed(1);
+    gsap.set(el, {xPercent: -50, yPercent: -50, rotation: rot, scaleX: mir});
+    el._it = {el, rot, mir, e, z, ax: pos.ax, ay: pos.ay, g: pos.g, V: pos.V};
+    if(front) scene.insertBefore(el, $('#frontwrap')); else back.push(el);
+  }
+  const first = scene.querySelector('.item');           // derrière tous les objets, du fond vers l'avant
+  back.sort((a, b) => a._it.ay - b._it.ay).forEach(el => scene.insertBefore(el, first || $('#frontwrap')));
 }
 
 /* Tableau peint : tourner la tablette (ou passer en plein écran) change l'image et son recadrage, donc la place
@@ -363,9 +569,7 @@ function decorate(s, W, H, minPx){
     const el = document.createElement('span');
     el.className = 'deco' + (front ? ' front' : ''); el.innerHTML = glyph(s, e);
     el.style.left = pos.x + '%'; el.style.top = pos.y + '%';
-    el.style.fontSize = (s.paint   // peint : échelle naturelle comme les objets (taille relative × perspective de la zone)
-      ? s.size * depth(zone, pos.y) * kOf(s, e) * (.85 + Math.random()*.25)
-      : s.size * dp * (front ? .5 + Math.random()*.2 : .6 + Math.random()*.4)).toFixed(2) + 'vmin';
+    el.style.fontSize = (s.size * dp * (front ? .5 + Math.random()*.2 : .6 + Math.random()*.4)).toFixed(2) + 'vmin';
     const loose = LOOSE.has(e);
     const rot = +((Math.random()*2-1) * (loose ? 70 : 5)).toFixed(1), mir = Math.random() < (loose ? .5 : .3) ? -1 : 1;
     gsap.set(el, {xPercent: -50, yPercent: -50, rotation: rot, scaleX: mir});
