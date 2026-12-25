@@ -55,7 +55,18 @@ const srv = http.createServer((req, res) => {
             return '';
           };
           const live = items.filter(it => !it.found);
-          for (const it of live) {
+          for (const [i,it] of live.entries()) {
+            const x = it.x*s.G.W/100, y = it.y*s.G.H/100;
+            for(const q of live.slice(0,i)) {
+              const d = Math.hypot(x-q.x*s.G.W/100,y-q.y*s.G.H/100);
+              if(d < Math.max(32,(it.V+q.V)/2+3)) out.push(`serrés ${it.e}/${q.e} ${d.toFixed(1)}px`);
+            }
+            if(it.t) for(const [dx,dy] of [[0,0],[8,0],[-8,0],[0,8],[0,-8]]) {
+              const r=scene.getBoundingClientRect(), X=r.left+x+dx,Y=r.top+y+dy;
+              if(X<r.left || X>=r.right || Y<r.top || Y>=r.bottom) continue;
+              const hit=typeof pickPaint==='function'?pickPaint(X,Y):document.elementFromPoint(X,Y)?.closest('.item')?._it;
+              if(hit!==it) out.push(`tape perdue ${it.e} ${dx},${dy}`);
+            }
             if (it.hide) { if (!s.G.sup.some(g => g.poly && g.z.includes(it.z) && inPoly(g, it.hide.x, it.hide.y))) out.push(`${it.e} : cachette hors support`); continue; }
             const e = ok(it, false); if (e) out.push(`${it.e} : ${e}`);
           }

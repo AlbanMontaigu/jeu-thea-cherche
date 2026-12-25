@@ -396,11 +396,16 @@ function supsFor(s, G, e, z, isDet){
 const pickW = L => { let r = Math.random() * L.reduce((a, g) => a + g.w, 0); for(const g of L){ r -= g.w; if(r <= 0) return g; } return L[L.length-1]; };
 /* Place un objet ou un détail : o = {e, z, f, mir, det, near?} → {g, ax, ay, x, y (centre px), V, m} ou null.
    Refuse : hors d'un support compatible, trop petit (illisible), hors cadre ; puis prend la place la plus libre. */
-function placeOn(s, o, placed, sep){
+// Espacer les silhouettes et réserver un noyau de tape distinct, même pour les petits objets.
+function clearPair(x,y,V,m,q,detail){
+  const dx=Math.abs(x-q.cx), dy=Math.abs(y-q.cy), gap=detail ? 2 : 4;
+  return Math.hypot(dx,dy) >= Math.max(detail ? 0 : 34, (V+q.V)/2+gap) &&
+    (dx >= (m.w+q.m.w)/2+gap || dy >= (m.h+q.m.h)/2+gap);
+}
+function placeOn(s, o, placed){
   const G = s.G, vm = vmin(), L = supsFor(s, G, o.e, o.z, o.det), name = s.paint.spr[o.e], k = kOf(s, o.e);
   if(!L.length) return null;
   const box = o.det ? 0 : s.paint.minTap * vm, floor = (o.det ? MINV_D : MINV) * vm, tier = 1 - s.v.tier * .05, gg = s.paint.g || 1;
-  let best = null, bestR = -1;
   for(let t = 0; t < (o.det ? 30 : 160); t++){
     const nb = o.near && o.near.length && Math.random() < .5 ? o.near[Math.random()*o.near.length|0] : null;
     const g = nb ? nb.g : pickW(L);
@@ -422,14 +427,12 @@ function placeOn(s, o, placed, sep){
       : [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([a, b]) => !inPoly(g, cx + a * m.w * .3, cy + b * m.h * .3)))) continue;
     if(cx - m.w/2 < mg || cx + m.w/2 > G.W - mg || cy - m.h/2 < mg || cy + m.h/2 > G.H - mg) continue;
     if(!o.det && (c.x < m.bw * .3 || c.x > G.W - m.bw * .3 || c.y < m.bh * .3 || c.y > G.H - m.bh * .3)) continue;   // la zone de tape reste dans la scène
-    let r = Infinity;
-    for(const q of placed) r = Math.min(r, Math.hypot(cx - q.cx, cy - q.cy) / (sep * (V + q.V) / 2 || 1));
+    if(placed.some(q => !clearPair(cx,cy,V,m,q,o.det))) continue;
     if(o.clear && !o.clear(cx, cy)) continue;
     const res = {g, ax: p.x, ay: p.y, x: c.x, y: c.y, cx, cy, V, m};
-    if(r >= 1) return res;
-    if(r > bestR){ bestR = r; best = res; }
+    return res;
   }
-  return o.det ? null : best;
+  return null;
 }
 // échelle au pied d'une cachette : le support de sol de sa zone qui la contient, sinon le plus proche
 function hideScale(G, h){
@@ -437,13 +440,14 @@ function hideScale(G, h){
   const g = L.find(g => g.poly && inPoly(g, h.x, h.y)) || L[0];
   return g ? g.s(h.y) : .1 * G.dh;
 }
-function arrangePaint(W, H){
+function arrangePaint(W, H, retry=0){
   const s = S, G = s.G, vm = vmin(), live = items.filter(it => !it.found), placed = [];
   scene.querySelectorAll('.deco').forEach(e => e.remove());
   /* Cachettes : posées par leur bas sur le sol ; l'objet caché se tient juste derrière, à la même profondeur,
      et le buisson fait 60 % de sa hauteur (il en dépasse à moitié). */
   const hidden = new Map(), fronts = [], gg = s.paint.g || 1, tier = 1 - s.v.tier * .05;
   shuffle(G.hides.filter(h => h.x > W * .06 && h.x < W * .94 && h.y > H * .1 && h.y < H * .98)).forEach(h => {
+    if(retry >= 3) return;
     const sc = hideScale(G, h) * gg, fname = s.paint.front[h.form], fb = SPRB[fname] || [1, 0, 0, 1, 1];
     // seul ce qui dépasse d'un buisson à sa taille (≥ 35 % d'un adulte à cette profondeur) s'y cache
     const size = it => { const V = Math.max(MINV * vm, Math.min(MAXV * vm, sc * kOf(s, it.e) * it.f * tier)); return {V, m: metrics(s.paint.spr[it.e], V, s.paint.minTap * vm)}; };
@@ -460,22 +464,47 @@ function arrangePaint(W, H){
       hidden.set(it, {x: c.x, y: c.y, cx: c.x + it.mir * m.cx, cy: c.y + (m.top + m.bot) / 2, ax: hx, ay: h.y - .1 * bh, V, m, hide: h});
     }
     const ih = bh / (fb[4] - fb[2]), iw = ih * fb[0];
+    const w=iw*(fb[3]-fb[1]), bush={cx:hx,cy:h.y-bh/2,V:Math.max(w,bh),m:{w,h:bh}};
+    const pair=it ? [hidden.get(it),bush] : [bush];
+    if(pair.some(a => a.cy<a.m.h/2 || placed.some(q=>!clearPair(a.cx,a.cy,a.V,a.m,q,false)))){
+      if(it) hidden.delete(it);
+      return;
+    }
+    placed.push(...pair);
     fronts.push(`<img class="hide" alt="" src="art/spr/${fname}.webp" style="left:${(hx - iw * ((fb[1] + fb[3]) / 2 - .5)).toFixed(1)}px;` +
       `top:${(h.y - ih * fb[4]).toFixed(1)}px;height:${ih.toFixed(1)}px">`);
   });
   $('#frontwrap').innerHTML = fronts.join('');
-  hidden.forEach(p => placed.push(p));
-  live.forEach(it => {   // les cibles d'abord : elles ont les meilleures places
-    const pos = hidden.get(it) || placeOn(s, {e: it.e, z: it.z, f: it.f, mir: it.mir}, placed, .9) ||
-      {x: W/2, y: H/2, cx: W/2, cy: H/2, ay: H/2, V: MINV * vm, m: metrics(s.paint.spr[it.e], MINV * vm, s.paint.minTap * vm)};
+  const omitted = new Set();
+  for(const it of live){ // cibles avant les leurres ; reprendre le tirage plutôt que superposer
+    const obj = {e:it.e, z:it.z, f:it.f, mir:it.mir};
+    let pos = hidden.get(it) || placeOn(s,obj,placed);
+    if(!pos && it.t && retry<8) return arrangePaint(W,H,retry+1);
+    if(!pos && it.t) for(const scale of [.85,.7,.5,.3]){
+      pos=placeOn(s,{...obj,f:it.f*scale},placed);
+      if(pos) break;
+    }
+    if(!pos && !it.t){ omitted.add(it); it.el.remove(); continue; }
+    // Dernier recours sur un recadrage extrême : la case libre la plus éloignée,
+    // jamais toutes les cibles au centre. support-check signale tout recours à cette grille.
+    if(!pos){
+      const V=MINV*vm, m=metrics(s.paint.spr[it.e],V,s.paint.minTap*vm);
+      let best=-Infinity;
+      for(let y=H/2%18+V/2;y<H-V/2;y+=18) for(let x=W/2%18+V/2;x<W-V/2;x+=18){
+        const d=placed.reduce((v,q)=>Math.min(v,Math.hypot(x-q.cx,y-q.cy)-(V+q.V)/2),Infinity);
+        if(d>best){ best=d; pos={x,y,cx:x,cy:y,ax:x,ay:y,V,m}; }
+      }
+      pos ||= {x:W/2,y:H/2,cx:W/2,cy:H/2,ay:H/2,V,m};
+    }
     if(!hidden.has(it)) placed.push(pos);
     it.el.style.left = (pos.x / W * 100) + '%'; it.el.style.top = (pos.y / H * 100) + '%';
     it.el.style.fontSize = pos.m.F.toFixed(1) + 'px';
     it.el.style.setProperty('--k', pos.m.kk.toFixed(3));
-    Object.assign(it, {x: pos.cx / W * 100, y: pos.cy / H * 100, ax: pos.ax, ay: pos.ay, g: pos.g, hide: pos.hide, V: pos.V});
-  });
+    Object.assign(it, {m:pos.m, x: pos.cx / W * 100, y: pos.cy / H * 100, ax: pos.ax, ay: pos.ay, g: pos.g, hide: pos.hide, V: pos.V});
+  }
+  items=items.filter(it=>!omitted.has(it));
   // du fond vers l'avant : rangés par leur point d'appui (ce qui est devant cache ce qui est derrière)
-  live.slice().sort((a, b) => a.ay - b.ay).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
+  live.filter(it=>!omitted.has(it)).sort((a, b) => a.ay - b.ay).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
   for(let pass = 0; pass < 2; pass++)
     live.filter(it => it.t && !touchable(it.el)).forEach(it => scene.insertBefore(it.el, $('#frontwrap')));
   decoratePaint(s, W, H, placed);
@@ -492,7 +521,7 @@ function decoratePaint(s, W, H, placed){
     if(e === '🪺' && dPlaced.filter(d => d.e === e).length >= 3) continue;   // 3 nids au plus : pas une rangée sur la branche
     const front = Math.random() < s.detFront, loose = LOOSE.has(e), mir = Math.random() < (loose ? .5 : .3) ? -1 : 1;
     const pos = placeOn(s, {e, z, f: front ? .7 + Math.random()*.2 : .85 + Math.random()*.25, mir, det: true,
-      near: [...nearOf, ...dPlaced].filter(q => q.g.z.includes(z)), clear: front ? clear : null}, [...placed, ...dPlaced], .55);
+      near: [...nearOf, ...dPlaced].filter(q => q.g.z.includes(z)), clear: front ? clear : null}, [...placed, ...dPlaced]);
     if(!pos){ fails++; continue; }
     pos.e = e; dPlaced.push(pos);
     const el = document.createElement('span');
@@ -599,11 +628,25 @@ function updateCurrent(){
   const f = slots.find(x => !x.reserved); if(f) f.el.classList.add('current');
 }
 
+// Une seule réponse par tape, indépendante de l'ordre des calques.
+function pickPaint(X,Y){
+  const r=scene.getBoundingClientRect(), pad=Math.max(10,Math.min(18,2*vmin()));
+  let best=null, dist=Infinity, center=Infinity;
+  for(const it of items){
+    if(it.found) continue;
+    const x=Math.abs(X-r.left-it.x*r.width/100), y=Math.abs(Y-r.top-it.y*r.height/100);
+    const d=Math.hypot(Math.max(0,x-it.m.w/2),Math.max(0,y-it.m.h/2)), c=Math.hypot(x,y);
+    if(d>pad && c>Math.max(22,S.paint.minTap*vmin()*.65)) continue;
+    if(d<dist || (d===dist && c<center)){ best=it; dist=d; center=c; }
+  }
+  return best;
+}
 scene.addEventListener('pointerdown', ev => {
   audio();
   const deco = ev.target.closest('.deco');
-  if(deco && !done){ wiggle(deco._it); return; }   // un détail du décor gigote aussi, sans son
-  const el = ev.target.closest('.item');
+  const direct = ev.target.closest('.item');
+  const el = (S?.paint && pickPaint(ev.clientX,ev.clientY)?.el) || direct;
+  if(!el && deco && !done){ wiggle(deco._it); return; }
   if(!el || done) return;
   const it = el._it, s = S;
   if(it.t && !it.found){

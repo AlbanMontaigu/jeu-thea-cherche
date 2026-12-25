@@ -66,7 +66,11 @@ const TAP_POINT = (sel) => {
         // un mauvais objet : il gigote, rien ne se coche
         const decoy = await page.evaluate(() => { const it = items.find(x => !x.t); return it ? items.indexOf(it) : -1; });
         if (decoy >= 0) {
-          const pt = await page.evaluate(([TP, k]) => eval(TP)(items[k].el), [TAP_POINT.toString(), decoy]);
+          const pt = await page.evaluate(([TP,k]) => {
+            if(!S.paint) return eval(TP)(items[k].el);
+            const r=scene.getBoundingClientRect(), it=items[k];
+            return {x:r.left+it.x*r.width/100,y:r.top+it.y*r.height/100};
+          }, [TAP_POINT.toString(), decoy]);
           if (pt) {
             await page.evaluate(() => { gsap.globalTimeline.timeScale(1); });   // le gigotement dure 0,55 s : le voir
             // la tape lance une animation GSAP sur CET objet (le gigotement, 0,55 s à vitesse normale)
@@ -84,7 +88,20 @@ const TAP_POINT = (sel) => {
           const pt = await page.evaluate(TP => {
             const idx = slots.findIndex(x => !x.reserved);
             const it = S.all ? items.find(x => x.t && !x.found) : items.find(x => x.t && x.k === idx && !x.found);
-            return it ? eval(TP)(it.el) || 'couvert ' + it.e : 'aucun objet pour la case ' + idx;
+            if(!it) return 'aucun objet pour la case ' + idx;
+            if(!S.paint) return eval(TP)(it.el) || 'couvert ' + it.e;
+            const r=scene.getBoundingClientRect(), x=it.x*r.width/100, y=it.y*r.height/100;
+            // Hors du dessin de 6px, y compris sous le bord transparent d'un leurre.
+            if(idx===0){
+              for(const dir of [1,-1]){
+                const X=x+dir*(it.m.w/2+6);
+                if(X>0 && X<r.width && items.every(q=>q===it || q.found ||
+                  Math.hypot(Math.max(0,Math.abs(X-q.x*r.width/100)-q.m.w/2),
+                    Math.max(0,Math.abs(y-q.y*r.height/100)-q.m.h/2))>7)) return {x:r.left+X,y:r.top+y};
+              }
+            }
+            // Viser le dessin, sans chercher de trou dans les calques voisins.
+            return {x:r.left+x+(idx%2 ? (x<r.width/2 ? 8 : -8) : 0),y:r.top+y};
           }, TAP_POINT.toString());
           if (typeof pt === 'string') { fail(what, pt); break; }
           const before = await page.evaluate(() => slots.filter(s => s.reserved).length);
