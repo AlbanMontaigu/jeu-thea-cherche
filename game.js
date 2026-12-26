@@ -46,8 +46,8 @@ const cfg = s => Object.assign({}, LEVELS[s.lvl], s);
 
 /* ---------- Tableaux peints (scenes.js, PAINT_*) ----------
    Le fond est recadré « cover » (jamais étiré) : l'image de l'orientation de l'écran, centrée, déborde d'un côté.
-   Zones et cachettes sont données en % de l'image : paintMap les ramène en % de la scène et les rogne à la partie
-   visible. Un objet ou un détail est un autocollant (<img>) dont la taille suit font-size, comme un emoji. */
+   Les zones sont données en % de l'image : paintMap les ramène en % de la scène et les rogne à la partie visible
+   (variante « trouve tous les … ») ; supports et cachettes sont posés en px par supGeom. Un objet ou un détail est un autocollant (<img>) dont la taille suit font-size, comme un emoji. */
 const orient = (W, H) => W >= H ? 'l' : 'p';
 function glyph(s, e){
   const f = s.paint && s.paint.spr[e];
@@ -63,10 +63,9 @@ function paintMap(paint, W, H, m){
   for(const [key, z] of Object.entries(P.zones)){
     let r = z.r.map(rect).filter(q => q[1] - q[0] >= 2 && q[3] - q[2] >= 1);
     if(!r.length) r = [rect(z.r[0])].map(q => [q[0], Math.max(q[1], q[0] + 2), q[2], Math.max(q[3], q[2] + 1)]);   // zone rognée : un mince bandeau au bord
-    zones[key] = {r, avoid: z.avoid && z.avoid.map(q => [X(q[0]), X(q[1]), Y(q[2]), Y(q[3])])};
+    zones[key] = {r};
   }
-  const hides = P.hides.map(h => [X(h[0]), Y(h[1]), h[2], h[3]]).filter(h => h[0] > 6 && h[0] < 94 && h[1] > 10 && h[1] < 97);
-  return {zones, hides};
+  return {zones};
 }
 
 /* ---------- Variantes : chaque partie d'un même tableau est différente ----------
@@ -226,7 +225,7 @@ function play(i){
     const el = document.createElement('span');
     el.className = 'item'; el.innerHTML = glyph(s, it.e);
     const easy = it.t && s.lvl < 2;
-    // peint : un animal tient debout sur le sol (± 4°, seul ce qui vole penche) et regarde d'un côté ou de l'autre
+    // peint : un animal tient debout sur le sol (± 3°, seul ce qui vole penche) et regarde d'un côté ou de l'autre
     const tilt = s.paint ? (poseOf(s, it.e) === 'fly' ? 12 : 3) : easy ? 0 : 14;
     const rot = +((Math.random()*2-1) * tilt).toFixed(1);
     const mir = Math.random() < (s.paint ? .5 : it.t ? (s.lvl >= 2 ? .3 : 0) : .4) ? -1 : 1;
