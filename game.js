@@ -538,10 +538,11 @@ function decoratePaint(s, W, H, placed){
 }
 
 /* Tableau peint : tourner la tablette (ou passer en plein écran) change l'image et son recadrage, donc la place
-   des zones — on replace ce qui reste à trouver, dans la même partie (rien n'est perdu). */
+   des zones — on replace ce qui reste à trouver, dans la même partie (rien n'est perdu). Aussi pendant la fête :
+   sinon le fond de l'autre orientation resterait affiché, et les objets qui dansent hors de leurs appuis. */
 let reflow = null;
 addEventListener('resize', () => {
-  if(!S || !S.paint || done || $('#game').classList.contains('hidden')) return;
+  if(!S || !S.paint || $('#game').classList.contains('hidden')) return;
   if(reflow) reflow.kill();
   within(() => { reflow = gsap.delayedCall(.25, () => {
     const R = scene.getBoundingClientRect();

@@ -119,6 +119,15 @@ const TAP_POINT = (sel) => {
         if (!end.done) fail(what, 'des cases ne sont pas cochées');
         if (end.st !== st0 + 1) fail(what, `étoiles ${st0} → ${end.st}`);
         if (end.flyers) fail(what, `${end.flyers} objet(s) restés en vol`);
+        // tourner la tablette pendant la fête (une fois par écran) : le fond suit l'orientation
+        if (mode === MODES[0] && i === (ONLY || [0])[0]) {
+          await page.setViewportSize({ width: h, height: w });
+          await page.waitForTimeout(400);
+          const bg = await page.evaluate(() => S.paint ? document.querySelector('#bgimg').src.split('/').pop() : null);
+          if (bg && bg !== `bg-${h >= w ? 'l' : 'p'}.webp`) fail(what, `rotation pendant la fête : fond ${bg}`);
+          await page.setViewportSize({ width: w, height: h });
+          await page.waitForTimeout(400);
+        }
       }
       // aide : rien touché pendant 10 s (≈ 0,5 s à ×20) → seul le bouton 👆 bouge, aucun voile ;
       // une tape dessus → voile près de l'objet à chercher
