@@ -1,6 +1,6 @@
 /* =====================================================================
    TABLEAUX — 36 scènes, du plus facile au plus dur (12 ajoutées le 28/11 au soir).
-   pals  : ambiances tirées au hasard pour les variantes (voir variant() dans index.html)
+   pals  : ambiances tirées au hasard pour les variantes (voir variant() dans game.js)
    zones : rectangles en % de la scène [x0, x1, y0, y1] (+ avoid)
    pool  : [emoji, zone]  ·  hides : [x%, y%, forme, zone] (cachettes)
    Difficulté par défaut selon lvl (voir LEVELS), surchargeable par scène.
