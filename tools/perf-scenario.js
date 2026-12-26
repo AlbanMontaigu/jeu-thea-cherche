@@ -19,7 +19,7 @@ module.exports = {
   hash: '',
   phases: [
     { name: 'accueil', ms: 4000, rest: true },
-    { name: 'depart', ms: 3000, run: async (page, h) => { await h.tapEl('.card'); } },
+    { name: 'depart', ms: 3000, run: async (page, h) => { await h.tapEl('.card:not(.dice)'); } },   // 1re carte = 🎲 (tableau au hasard)
     { name: 'repos', ms: 5000, rest: true },
     { name: 'jeu', run: async (page, h) => {
       await h.tapEl(leurre); await h.wait(1000);
